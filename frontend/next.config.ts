@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 import { resolve } from "node:path";
-import nextEnv from "@next/env";
+import { loadEnvConfig } from "@next/env";
 
 // The repository keeps a single .env at its root; Next only reads the app directory by default.
-nextEnv.loadEnvConfig(resolve(process.cwd(), ".."));
+loadEnvConfig(resolve(process.cwd(), ".."));
 
 const apiProxyUrl = (process.env.API_PROXY_URL || 'http://localhost:8080/api/v1').replace(/\/+$/, '');
 const isProduction = process.env.NODE_ENV === 'production';

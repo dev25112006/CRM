@@ -4,8 +4,10 @@ import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 
 const apiPort = process.env.API_PORT || '4000';
+const notificationPort = process.env.NOTIFICATION_SERVICE_PORT || '4100';
+const gatewayPort = process.env.GATEWAY_PORT || '8080';
 const webPort = process.env.WEB_PORT || '3000';
-const supervisorLock = resolve('.next/dev-all.lock');
+const supervisorLock = resolve('frontend/.next/dev-all.lock');
 
 function acquireSupervisorLock() {
   mkdirSync(dirname(supervisorLock), { recursive: true });
@@ -54,15 +56,13 @@ function clearPortOwners(port) {
 }
 
 async function isExistingCrmService(state) {
-  const url = state.name === 'API'
-    ? `http://127.0.0.1:${state.port}/api/v1/health`
-    : `http://127.0.0.1:${state.port}/`;
+  const url = `http://127.0.0.1:${state.port}${state.healthPath}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2500);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) return false;
-    if (state.name === 'API') return true;
+    if (state.name !== 'Web') return true;
     const html = await response.text();
     return /LeadPilot|myr-crm/i.test(html);
   } catch {
@@ -76,15 +76,38 @@ const services = [
     name: 'API',
     args: ['run', 'api:dev'],
     port: apiPort,
+    healthPath: '/api/v1/health',
     env: { API_PORT: apiPort },
+  },
+  {
+    name: 'Notifications',
+    args: ['run', 'notifications:dev'],
+    port: notificationPort,
+    healthPath: '/health',
+    env: {
+      NOTIFICATION_SERVICE_PORT: notificationPort,
+      CORE_API_URL: process.env.CORE_API_URL || `http://127.0.0.1:${apiPort}/api/v1`,
+    },
+  },
+  {
+    name: 'Gateway',
+    args: ['run', 'gateway:dev'],
+    port: gatewayPort,
+    healthPath: '/health',
+    env: {
+      GATEWAY_PORT: gatewayPort,
+      CORE_API_ORIGIN: process.env.CORE_API_ORIGIN || `http://127.0.0.1:${apiPort}`,
+      NOTIFICATION_SERVICE_ORIGIN: process.env.NOTIFICATION_SERVICE_ORIGIN || `http://127.0.0.1:${notificationPort}`,
+    },
   },
   {
     name: 'Web',
     args: ['run', 'dev:web'],
     port: webPort,
+    healthPath: '/',
     env: {
       PORT: webPort,
-      API_PROXY_URL: process.env.API_PROXY_URL || `http://127.0.0.1:${apiPort}/api/v1`,
+      API_PROXY_URL: process.env.API_PROXY_URL || `http://127.0.0.1:${gatewayPort}/api/v1`,
     },
   },
 ];
@@ -207,7 +230,7 @@ function stopChildTree(child) {
 async function shutdown() {
   if (stopping) return;
   stopping = true;
-  console.log('\nStopping LeadPilot web and API...');
+  console.log('\nStopping LeadPilot web, gateway and backend services...');
 
   const activeChildren = [];
   for (const state of states.values()) {
