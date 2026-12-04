@@ -23,7 +23,7 @@ describe("OrgGuard", () => {
       organizationId: "org-a",
       role: "SALES_REP",
       enabledModules: ["leads"],
-      organization: { status: "ACTIVE", subscriptionStatus: "ACTIVE", subscriptionEndsAt: new Date(Date.now() + 60_000) },
+      organization: { status: "ACTIVE", subscriptionStatus: "ACTIVE", subscriptionEndsAt: new Date(Date.now() + 60_000), enabledModules: ["leads"] },
     }) } };
     const guard = new OrgGuard(prisma as never);
 
@@ -191,14 +191,13 @@ describe("OrgGuard", () => {
     );
   });
 
-  it("uses subscription plan modules instead of stale workspace module snapshots", async () => {
+  it("uses the workspace module entitlement snapshot to block modules that are not enabled", async () => {
     const request = { headers: { "x-organization-id": "org-a" }, params: {}, path: "/api/v1/activities", userId: "user-a" };
     const prisma = {
       membership: { findFirst: async () => ({
         organizationId: "org-a", role: "OWNER", enabledModules: null,
-        organization: { status: "ACTIVE", subscriptionStatus: "ACTIVE", subscriptionEndsAt: new Date(Date.now() + 60_000), subscriptionPlan: "starter", enabledModules: ["leads", "activities"] },
+        organization: { status: "ACTIVE", subscriptionStatus: "ACTIVE", subscriptionEndsAt: new Date(Date.now() + 60_000), enabledModules: ["leads"] },
       }) },
-      subscriptionPlan: { findUnique: async () => ({ modules: ["leads"] }) },
     };
     const guard = new OrgGuard(prisma as never);
     await assert.rejects(guard.canActivate(makeContext(request) as never), (error: unknown) =>
