@@ -6,7 +6,7 @@ coverage/
 *.tsbuildinfo
 *.log
 *.log.*
-apps/api/generated/prisma/
+server/services/core-api/generated/prisma/
 .env*
 !.env.example
 DEMO-CREDENTIALS.local.md
