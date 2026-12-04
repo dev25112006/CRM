@@ -8,6 +8,7 @@ import { crmApiFetch } from '../../lib/api-client';
 import { billingIntervalLabel } from '../../lib/billing-interval';
 import { downloadCsv } from '../../lib/csv';
 import PartnerManagementPanel from './PartnerManagementPanel';
+import { AppearanceToggle } from '../components/AppearanceMode';
 
 type Organization = {
   id: string;
@@ -1278,6 +1279,7 @@ export default function ControlPanelPage({ section = 'overview' }: { section?: C
         </div>
         <div className="control-panel-header-actions">
           <span className="control-panel-live"><i /> Admin console</span>
+          <AppearanceToggle />
         <button suppressHydrationWarning className="control-panel-signout" type="button" disabled={signingOut} onClick={() => void signOut()}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>

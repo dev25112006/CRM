@@ -490,12 +490,14 @@ describe("ControlPanelController", () => {
       currency: "INR",
       billingInterval: 365,
       features: ["Shared workspace"],
+      modules: ["leads", "deals"],
       employeeLimit: 20,
       usageLimits: { records: 10000 },
       isActive: true,
     }, actorRequest);
 
     assert.equal((created as Record<string, unknown>).billingInterval, 365);
+    assert.deepEqual((created as Record<string, unknown>).modules, ["leads", "deals"]);
     assert.equal(response.data.code, "team-yearly");
     assert.equal(auditAction, "plan.create");
   });
@@ -647,8 +649,16 @@ describe("ControlPanelController", () => {
     let auditAction = "";
     let auditReason = "";
     const controller = createController({
+      subscriptionPlan: {
+        findUnique: async () => ({ modules: ["leads", "deals", "email"] }),
+      },
       organization: {
-        findUnique: async () => ({ enabledModules: ["leads", "team"], subscriptionStatus: "ACTIVE", subscriptionEndsAt: null }),
+        findUnique: async () => ({
+          enabledModules: ["leads", "team"],
+          subscriptionPlan: "growth",
+          subscriptionStatus: "ACTIVE",
+          subscriptionEndsAt: null,
+        }),
         update: async ({ data }: { data: { enabledModules: string[] } }) => {
           updatedModules = data.enabledModules;
           return { id: organizationId, enabledModules: data.enabledModules };
@@ -664,39 +674,48 @@ describe("ControlPanelController", () => {
 
     const result = await controller.updateOrganizationModules(
       organizationId,
-      { modules: ["leads", "deals", "email", "audit-logs", "settings", "leads"], reason: "Enable the sales team workflow" },
+      { modules: ["leads", "deals", "email", "leads"], reason: "Enable the sales team workflow" },
       actorRequest,
     );
-    assert.deepEqual(updatedModules, ["leads", "deals", "email", "audit-logs", "settings"]);
-    assert.deepEqual(result.data.enabledModules, ["leads", "deals", "email", "audit-logs", "settings"]);
+    assert.deepEqual(updatedModules, ["leads", "deals", "email"]);
+    assert.deepEqual(result.data.enabledModules, ["leads", "deals", "email"]);
     assert.equal(auditAction, "organization.modules.update");
     assert.equal(auditReason, "Enable the sales team workflow");
+    await assert.rejects(
+      controller.updateOrganizationModules(
+        organizationId,
+        { modules: ["leads", "settings"], reason: "Attempt an unlicensed module" },
+        actorRequest,
+      ),
+      (error: unknown) => error instanceof BadRequestException &&
+        error.getResponse() instanceof Object &&
+        (error.getResponse() as { code?: string }).code === "module_not_in_plan",
+    );
   });
 
-  it("allows platform admins to grant extra modules to trial workspaces", async () => {
-    let updatedModules: string[] | undefined;
+  it("does not grant modules to a workspace without a subscription plan", async () => {
+    let updateCalled = false;
     const controller = createController({
       organization: {
         findUnique: async () => ({
           enabledModules: ["leads", "team"],
+          subscriptionPlan: null,
           subscriptionStatus: "TRIAL",
           subscriptionEndsAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         }),
-        update: async ({ data }: { data: { enabledModules: string[] } }) => {
-          updatedModules = data.enabledModules;
-          return { id: organizationId, enabledModules: data.enabledModules };
-        },
+        update: async () => { updateCalled = true; },
       },
     });
 
-    const result = await controller.updateOrganizationModules(
-      organizationId,
-      { modules: ["leads", "team", "automation", "reports"], reason: "Grant additional trial access" },
-      actorRequest,
+    await assert.rejects(
+      controller.updateOrganizationModules(
+        organizationId,
+        { modules: ["leads"], reason: "Grant trial access" },
+        actorRequest,
+      ),
+      BadRequestException,
     );
-
-    assert.deepEqual(updatedModules, ["leads", "team", "automation", "reports"]);
-    assert.deepEqual(result.data.enabledModules, ["leads", "team", "automation", "reports"]);
+    assert.equal(updateCalled, false);
   });
 
   it("requires a non-empty reason for sensitive tenant changes", async () => {

@@ -16,6 +16,7 @@ import { crmNavigation, navigationForModules } from '../lib/crm-navigation';
 import { useWorkspaceModuleAccess } from './components/WorkspaceModuleAccess';
 import { readWorkspacePreference, writeWorkspacePreference } from '../lib/workspace-preferences';
 import { WorkspaceAutoRefreshControl } from './components/WorkspaceAutoRefresh';
+import { AppearanceToggle } from './components/AppearanceMode';
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
@@ -146,6 +147,7 @@ export default function Home() {
             <GlobalSearch />
             <NotificationPopover />
             <WorkspaceAutoRefreshControl />
+            <AppearanceToggle />
             <ProfileMenu />
             <button className="header-signout" type="button" onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
           </div>

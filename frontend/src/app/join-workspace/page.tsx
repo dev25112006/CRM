@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AppearanceToggle } from '../components/AppearanceMode';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { crmApiFetch } from '../../lib/api-client';
 
@@ -73,6 +74,7 @@ export default function JoinWorkspacePage() {
   return (
     <main className="auth-page auth-security-page">
       <section className="auth-main">
+        <AppearanceToggle />
         <div className="auth-card">
           <Link className="brand auth-brand" href="/"><img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
           <span className="auth-step">WORKSPACE ACCESS</span>

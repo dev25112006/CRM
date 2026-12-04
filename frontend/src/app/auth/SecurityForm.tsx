@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { crmApiFetch } from '../../lib/api-client';
+import { AppearanceToggle } from '../components/AppearanceMode';
 
 type Mode = 'forgot' | 'reset' | 'verify' | 'activate';
 
@@ -109,6 +110,7 @@ export default function SecurityForm({ mode, token = '' }: { mode: Mode; token?:
   return (
     <main className="auth-page auth-security-page">
       <section className="auth-main">
+        <AppearanceToggle />
         <div className="auth-card">
           <Link className="brand auth-brand" href="/"><img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
           <span className="auth-step">ACCOUNT SECURITY</span>

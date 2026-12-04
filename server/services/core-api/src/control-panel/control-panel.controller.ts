@@ -1038,9 +1038,30 @@ export class ControlPanelController {
     const modules = [...new Set(body.modules as string[])];
     const current = await this.prisma.organization.findUnique({
       where: { id: organizationId },
-      select: { enabledModules: true, subscriptionStatus: true, subscriptionEndsAt: true },
+      select: { enabledModules: true, subscriptionPlan: true, subscriptionStatus: true, subscriptionEndsAt: true },
     });
     if (!current) throw new NotFoundException({ code: "not_found", message: "Organization not found" });
+    const basePlan = current.subscriptionPlan
+      ? await this.prisma.subscriptionPlan.findUnique({
+          where: { code: current.subscriptionPlan },
+          select: { modules: true },
+        })
+      : null;
+    const planOverride = current.subscriptionPlan
+      ? await this.prisma.organizationSubscriptionPlanOverride?.findUnique?.({
+          where: { organizationId_planCode: { organizationId, planCode: current.subscriptionPlan } },
+          select: { modules: true, isActive: true },
+        }) ?? null
+      : null;
+    const planModules = planOverride
+      ? planOverride.isActive ? planOverride.modules : []
+      : basePlan?.modules ?? [];
+    if (modules.some((module) => !planModules.includes(module))) {
+      throw new BadRequestException({
+        code: "module_not_in_plan",
+        message: "Workspace modules cannot exceed the modules included in its subscription plan.",
+      });
+    }
     const updated = await this.prisma.organization.update({
       where: { id: organizationId },
       data: { enabledModules: modules },

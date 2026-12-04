@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './premium-auth.module.css';
+import { AppearanceToggle } from '../components/AppearanceMode';
 
 function CheckIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>;
@@ -13,7 +14,7 @@ export default function PremiumAuthLayout({
   compact?: boolean;
 }) {
   return (
-    <main className={`${styles.page}${compact ? ` ${styles.compact}` : ''}`}>
+    <main className={`${styles.page} premium-auth-root${compact ? ` ${styles.compact}` : ''}`}>
       <section className={`${styles.story} premium-auth-story`} aria-label="LeadPilot CRM">
         <a className={styles.brand} href="/sign-in" aria-label="LeadPilot CRM & Sales Automation sign in">
           <img className={styles.logoImage} src="/brand-signin.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
@@ -77,6 +78,7 @@ export default function PremiumAuthLayout({
       </section>
 
       <section className={styles.formSide} aria-label="Sign in to your workspace">
+        <AppearanceToggle />
         <div className={styles.formCard}>
           {children}
           <aside className={styles.secure} aria-label="Security information">

@@ -3,7 +3,9 @@ import CrmThemeProvider from "./components/CrmThemeProvider";
 import { WorkspaceAccessGate } from "./components/WorkspaceAccessGate";
 import { WorkspaceModuleAccessProvider } from "./components/WorkspaceModuleAccess";
 import { WorkspaceAutoRefreshProvider } from "./components/WorkspaceAutoRefresh";
+import { AppearanceProvider } from "./components/AppearanceMode";
 import "./globals.css";
+import "./ui-refresh.css";
 
 // Request-bound CSP nonces must be attached during server rendering rather than static prerendering.
 export const dynamic = "force-dynamic";
@@ -29,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body><CrmThemeProvider><WorkspaceAutoRefreshProvider><WorkspaceAccessGate><WorkspaceModuleAccessProvider>{children}</WorkspaceModuleAccessProvider></WorkspaceAccessGate></WorkspaceAutoRefreshProvider></CrmThemeProvider></body>
+      <body><AppearanceProvider><CrmThemeProvider><WorkspaceAutoRefreshProvider><WorkspaceAccessGate><WorkspaceModuleAccessProvider>{children}</WorkspaceModuleAccessProvider></WorkspaceAccessGate></WorkspaceAutoRefreshProvider></CrmThemeProvider></AppearanceProvider></body>
     </html>
   );
 }

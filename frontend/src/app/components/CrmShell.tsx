@@ -15,6 +15,7 @@ import { crmApiFetch } from '../../lib/api-client';
 import { readWorkspacePreference, writeWorkspacePreference } from '../../lib/workspace-preferences';
 import { crmNavigation, navigationForModules } from '../../lib/crm-navigation';
 import { WorkspaceAutoRefreshControl } from './WorkspaceAutoRefresh';
+import { AppearanceToggle } from './AppearanceMode';
 
 const navigationGlyphs: Record<string, string> = {
   grid: '⊞', users: '♙', contact: '◎', building: '▦', briefcase: '◇',
@@ -99,6 +100,7 @@ export default function CrmShell({ active, children }: { active: string; childre
             <GlobalSearch />
             <NotificationPopover />
             <WorkspaceAutoRefreshControl />
+            <AppearanceToggle />
             <ProfileMenu />
             <button className="header-signout" type="button" onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
             {signOutError && <span className="header-signout-error" role="alert">{signOutError}</span>}
