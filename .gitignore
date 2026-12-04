@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+*.log.*
+apps/api/generated/prisma/
+.env*
+!.env.example
+DEMO-CREDENTIALS.local.md
