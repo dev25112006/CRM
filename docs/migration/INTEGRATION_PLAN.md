@@ -1,5 +1,11 @@
 # Myr CRM - Integration and Microservice Conversion Plan
 
+> **Historical document.** This is the earlier conversion plan. The migration
+> actually carried out, its scope decisions and results are in
+> [`MIGRATION_REPORT.md`](MIGRATION_REPORT.md) and
+> [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Paths below such as `apps/api` now
+> live under `server/services/core-api`.
+
 ## 1. DEVELOPER CONTRIBUTION SUMMARY
 
 ### Dev 1 (Modules 1-8)
@@ -149,11 +155,11 @@ Based on the module analysis and the master prompt requirements, the following s
 - `npm run email:dev` - Email service starts at http://localhost:4100
 ## 6. FILES AND AREAS CHANGED (During Integration)
 
-- `apps/api/prisma/migrations/20261030123000_audit_logs/migration.sql`: Renamed audit_logs → platform_audit_logs, created new audit_logs table
-- `apps/api/prisma/migrations/20261105100000_platform_audit_log/migration.sql`: Added FK from platform_audit_logs.actor_user_id to users.id
+- `server/services/core-api/prisma/migrations/20261030123000_audit_logs/migration.sql`: Renamed audit_logs → platform_audit_logs, created new audit_logs table
+- `server/services/core-api/prisma/migrations/20261105100000_platform_audit_log/migration.sql`: Added FK from platform_audit_logs.actor_user_id to users.id
 - `package.json`: npm workspaces for `apps/api` and `apps/email-service`
 - `.env.example`: Environment configuration with DATABASE_URL, SMTP settings, EMAIL_DELIVERY_TOKEN
-- `apps/api/src/app.module.ts`: All 15 modules configured as NestJS controllers in single runtime
+- `server/services/core-api/src/app.module.ts`: All 15 modules configured as NestJS controllers in single runtime
 - `docs/architecture/service-decomposition.md`: Current state documentation (strangler migration started)
 - `INTEGRATION_PLAN.md`: This integration and microservice conversion plan
 ## 5. CONFLICTS AND MAJOR ARCHITECTURE DECISIONS
@@ -276,11 +282,11 @@ Frontend (Next.js)
 
 ## 6. FILES AND AREAS CHANGED (During Integration)
 
-- `apps/api/prisma/migrations/20261030123000_audit_logs/migration.sql`: Renamed audit_logs → platform_audit_logs, created new audit_logs table
-- `apps/api/prisma/migrations/20261105100000_platform_audit_log/migration.sql`: Added FK from platform_audit_logs.actor_user_id to users.id
+- `server/services/core-api/prisma/migrations/20261030123000_audit_logs/migration.sql`: Renamed audit_logs → platform_audit_logs, created new audit_logs table
+- `server/services/core-api/prisma/migrations/20261105100000_platform_audit_log/migration.sql`: Added FK from platform_audit_logs.actor_user_id to users.id
 - `package.json`: npm workspaces for `apps/api` and `apps/email-service`
 - `.env.example`: Environment configuration with DATABASE_URL, SMTP settings, EMAIL_DELIVERY_TOKEN
-- `apps/api/src/app.module.ts`: All 15 modules configured as NestJS controllers in single runtime
+- `server/services/core-api/src/app.module.ts`: All 15 modules configured as NestJS controllers in single runtime
 - `docs/architecture/service-decomposition.md`: Current state documentation (strangler migration started)
 - `INTEGRATION_PLAN.md`: This integration and microservice conversion plan
 

@@ -21,15 +21,15 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Check web types
+      - name: Generate Prisma client
+        run: npm run db:generate
+      - name: Check types (web, gateway, core API, notification service)
         run: npm run typecheck
-      - name: Check API types
-        run: npm run api:typecheck
       - name: Run web tests
-        run: npm test -- --maxWorkers=1
-      - name: Run API tests
+        run: npm run web:test -- --maxWorkers=1
+      - name: Run core API tests
         run: npm run api:test
-      - name: Build API
-        run: npm run api:build
-      - name: Build web app
-        run: npm run build
+      - name: Run gateway and notification service tests
+        run: npm run test --workspace @myr-crm/gateway --workspace @myr-crm/notification-service
+      - name: Build all workspaces
+        run: npm run build:all

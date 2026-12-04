@@ -55,7 +55,7 @@ Authentication routes include signup/login/logout/me and password-reset
 request/confirm. Legacy email-verification resend/confirm routes remain for
 previously issued links but do not gate access. Owner/Admin member management,
 invitations, and assignee directory routes are documented in
-[`../../apps/api/README.md`](../../apps/api/README.md).
+[`../../server/services/core-api/README.md`](../../server/services/core-api/README.md).
 
 ## Tenant-isolation requirements
 

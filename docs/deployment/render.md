@@ -1,9 +1,12 @@
 # Deploy LeadPilot to Render with Supabase
 
-This deployment runs the Next.js web app and NestJS API inside one Render web
-service. Supabase hosts PostgreSQL separately; no Render PostgreSQL service is
-needed. The API listens only on the service's loopback interface, and Render
-exposes the Next.js server on its assigned `PORT`.
+This deployment runs the Next.js web app, the API gateway, the core CRM API and
+the notification service inside one Render web service (see
+[`PRODUCTION_DEPLOYMENT_GUIDE.md`](PRODUCTION_DEPLOYMENT_GUIDE.md) for the
+changes and for running them as separate services). Supabase hosts PostgreSQL
+separately; no Render PostgreSQL service is needed. The backend processes listen
+only on the service's loopback interface, and Render exposes the Next.js server
+on its assigned `PORT`.
 
 ## 1. Prepare Supabase
 
@@ -24,7 +27,7 @@ Connect the GitHub repository and select branch `mergetest`.
 - Runtime: Node
 - Build command:
   ```sh
-  npm ci --include=dev && npm run db:generate --workspace @myr-crm/api && npm run api:build && npm run build
+  npm ci --include=dev && npm run db:generate && npm run build:all
   ```
 - Start command:
   ```sh
@@ -32,16 +35,17 @@ Connect the GitHub repository and select branch `mergetest`.
   ```
 - Health check path: `/api/v1/health`
 
-The API and web app must be built in the same service. Do not use `next start`
+The backend and web app must be built in the same service. Do not use `next start`
 directly: it only starts the web process. The production `npm start` wrapper
-starts the API on port `4000`, waits until it is listening, then starts Next.js
+starts the core API on port `4000`, then the notification service (`4100`) and
+the gateway (`8080`), waiting for each to listen, then starts Next.js
 on Render's assigned `PORT`. Render sends public HTTP traffic to that `PORT` and
 supports additional private ports within a web service. [Render web services](https://render.com/docs/web-services)
 
 If your Render plan offers a pre-deploy command, set:
 
 ```sh
-npm run db:deploy --workspace @myr-crm/api
+npm run db:deploy --workspace @myr-crm/core-api
 ```
 
 Render runs the pre-deploy command before swapping in the new service version;
@@ -60,7 +64,7 @@ NODE_VERSION=24.15.0
 DATABASE_URL=<Supabase connection string with sslmode=require>
 DIRECT_URL=<Supabase Session Pooler connection string on port 5432 with sslmode=require>
 API_PORT=4000
-API_PROXY_URL=http://127.0.0.1:4000/api/v1
+API_PROXY_URL=http://127.0.0.1:8080/api/v1
 WEB_ORIGIN=https://<your-render-service>.onrender.com
 PLATFORM_ADMIN_EMAIL=<existing active platform administrator email>
 PARTNER_SECRET_ENCRYPTION_KEY=<64 hexadecimal characters>
@@ -68,7 +72,7 @@ PARTNER_SECRET_ENCRYPTION_KEY=<64 hexadecimal characters>
 
 Use `DIRECT_URL` for migrations so Prisma does not run schema changes through
 Supabase's transaction pooler (port `6543`). On Render's free plan, append
-`npm run db:deploy --workspace @myr-crm/api` to the build command after the
+`npm run db:deploy --workspace @myr-crm/core-api` to the build command after the
 build steps. The deploy command will then use `DIRECT_URL`; the API continues
 to use `DATABASE_URL` at runtime.
 
@@ -82,9 +86,10 @@ PAYU_CALLBACK_URL=https://<your-render-service>.onrender.com/api/v1/billing/payu
 ```
 
 Use your actual Render URL in both `WEB_ORIGIN` and `PAYU_CALLBACK_URL`. The
-callback arrives at Next.js and its `/api/v1` rewrite forwards it to the local
-NestJS API. `API_PROXY_URL` must be set during the build so the Next.js rewrite
-targets the API in this same service. Leave `NEXT_PUBLIC_API_URL` unset. Never
+callback arrives at Next.js and its `/api/v1` rewrite forwards it through the
+gateway to the local core API. `API_PROXY_URL` must be set during the build so
+the Next.js rewrite targets the gateway in this same service (port `8080`, not
+`4000`). Leave `NEXT_PUBLIC_API_URL` unset. Never
 use live credentials in sandbox mode or expose the salt in browser code.
 
 Keep `PARTNER_SECRET_ENCRYPTION_KEY` stable after deployment. Generate it as 32
@@ -122,7 +127,7 @@ $secure = Read-Host 'Choose a strong platform-admin password' -AsSecureString
 $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
   $env:BOOTSTRAP_ADMIN_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
-  npm.cmd run bootstrap:admin --workspace @myr-crm/api
+  npm.cmd run bootstrap:admin --workspace @myr-crm/core-api
 } finally {
   Remove-Item Env:BOOTSTRAP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)

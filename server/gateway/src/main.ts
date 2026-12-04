@@ -28,7 +28,7 @@ function positiveInteger(name: string, fallback: number) {
 
 const log = (entry: Record<string, unknown>) => console.log(JSON.stringify({ time: new Date().toISOString(), ...entry }));
 
-const coreApi: Upstream = { name: "core-api", origin: origin("CORE_API_ORIGIN", `http://127.0.0.1:${process.env.API_PORT || 4000}`), healthPath: "/api/v1/health" };
+const coreApi: Upstream = { name: "core-api", origin: origin("CORE_API_ORIGIN", `http://127.0.0.1:${process.env.API_PORT || 4000}`), healthPath: "/api/v1/health/ready" };
 const notifications: Upstream = { name: "notification-service", origin: origin("NOTIFICATION_SERVICE_ORIGIN", `http://127.0.0.1:${process.env.NOTIFICATION_SERVICE_PORT || 4100}`), healthPath: "/health/ready" };
 
 const server = createGateway({

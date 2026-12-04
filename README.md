@@ -1,21 +1,24 @@
 # LeadPilot
 
 A modular, multi-organization SaaS CRM. This repository follows the project
-master prompt supplied in chat. Treat this README and `AGENTS.md` as the
+master prompt supplied in chat. Treat this README and `frontend/AGENTS.md` as the
 persistent project context; keep the status and change log current after each
 implementation change.
 
 ## Product and architecture
 
 - Build a secure, responsive CRM for multiple organizations in one application.
-- Use a strangler migration. The Next.js frontend and NestJS CRM API remain
-  independently runnable. Do not describe the remaining API modules as
-  independent services until their runtime and data ownership are extracted.
+- Use a strangler migration. The repository is split into `frontend/` (Next.js)
+  and `server/` (API gateway, core CRM API, and extracted services). Do not
+  describe the remaining core API modules as independent services until their
+  runtime and data ownership are extracted. See
+  [`ARCHITECTURE.md`](ARCHITECTURE.md).
 - Required stack: Next.js App Router, React, strict TypeScript, NestJS REST API
   under `/api/v1`, Prisma, PostgreSQL, and npm workspaces. Add Redis/BullMQ,
   email integration, and other infrastructure when their modules require them.
-- Adapt to the existing repository layout. The web app is in `src/`; the API is
-  in `apps/api/`.
+- Adapt to the existing repository layout. The web app is in `frontend/`; the
+  core API is in `server/services/core-api/`; the gateway is in `server/gateway/`;
+  the notification service is in `server/services/notification-service/`.
 - Build incrementally. A page is not complete until its API behavior,
   persistence, validation, authorization, tenant isolation, tests, and docs are
   handled. Never claim production readiness before the checks actually pass.
@@ -78,27 +81,28 @@ npm run db:deploy
 npm run db:seed
 ```
 
-Start the web app with `npm run dev` and the API with `npm run api:dev` in
-separate terminals. Workspace-owner signup requires a one-time code delivered
+Start everything (web on 3000, gateway on 8080, core API on 4000, notification
+service on 4100) with one command: `npm run dev`. Individual processes:
+`npm run dev:web`, `npm run gateway:dev`, `npm run api:dev`, and
+`npm run notifications:dev`. Workspace-owner signup requires a one-time code delivered
 to the email address used at signup. Configure `SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env`.
 Teammates create accounts, request workspace access with a unique join code,
 and wait for an Owner/Admin to approve them. The web app proxies same-origin
-`/api/v1` requests to the API server; set `API_PROXY_URL` when the API is not at
-`http://localhost:4000/api/v1`. Useful checks:
+`/api/v1` requests to the gateway; set `API_PROXY_URL` when the gateway is not at
+`http://localhost:8080/api/v1`. Useful checks:
 
 ```sh
-npm run typecheck
-npm run api:typecheck
-npm run api:build
+npm run typecheck      # web, gateway, core API, notification service
+npm run web:test
 npm run api:test
-npm test
-npm run build
+npm run test --workspace @myr-crm/gateway --workspace @myr-crm/notification-service
+npm run build:all
 ```
 
 The local seed account is `maya@studionorth.co` / `password123`; never use it
 outside local development. Database setup details and current API routes are in
-[`apps/api/README.md`](apps/api/README.md).
+[`server/services/core-api/README.md`](server/services/core-api/README.md).
 The local-only `DEMO-CREDENTIALS.local.md` file also keeps these sign-in details
 in this workspace and is excluded from Git.
 
@@ -165,7 +169,7 @@ for the current service map, ownership, local workflow, and remaining migration.
 - Activities are available at `/activities` and use the authenticated CRM API
   for organization-scoped persistence, related-record links, filtering, sorting,
   and pagination. The adopted MVP contract is documented in
-  [`apps/api/README.md`](apps/api/README.md). The screen supports create, edit,
+  [`server/services/core-api/README.md`](server/services/core-api/README.md). The screen supports create, edit,
   completion/reopening, and archive. Managers can assign or unassign active team
   members; Sales Representatives are limited to self-assignment.
 - Automation is available at `/automation`. Organization managers can create
@@ -174,7 +178,7 @@ for the current service map, ownership, local workflow, and remaining migration.
   successful runs. Rule execution is transactional with lead creation/status
   changes; assignment notifications are created in the same transaction. This
   owner-approved MVP has limited triggers/actions; see
-  [`apps/api/README.md`](apps/api/README.md) for behavior and remaining policy
+  [`server/services/core-api/README.md`](server/services/core-api/README.md) for behavior and remaining policy
   assumptions.
 - Email is available at `/email`. Users can compose plain-text messages for
   active contacts and view the organization-scoped outbox. Recipient addresses
@@ -226,6 +230,17 @@ for the current service map, ownership, local workflow, and remaining migration.
 
 Update this section whenever implementation changes are made. Include what
 changed, checks actually run, and any important remaining limitation.
+
+- 2026-12-05: Staged architecture migration. Split the repository into
+  `frontend/` and `server/` (gateway, core API, notification service); extracted
+  the notification inbox behind a new API gateway; added `tenant-context` and
+  `/health/ready` to the core API; updated scripts, CI, Docker assets and docs
+  (see `ARCHITECTURE.md` and `docs/migration/MIGRATION_REPORT.md`). `API_PROXY_URL`
+  must now point at the gateway and `TRUST_PROXY_HOPS` increases by one. No
+  schema or data changes. Checks run: typechecks, 256 core API / 14 notification /
+  6 gateway / 53 web tests, `npm run build:all`, migrations on an empty database,
+  and an end-to-end run through Next.js -> gateway -> services. Docker images
+  were not built (Docker unavailable).
 
 - 2026-11-29: Configured the runtime PostgreSQL adapter to honor PostgreSQL
   `sslmode=require` semantics with private-CA poolers, avoiding node-postgres's

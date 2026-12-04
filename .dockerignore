@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/dist
+**/.next
+frontend/.next
+server/services/core-api/generated
+.env
+.env.*
+!.env.example
+*.log
+.git
+coverage
+*.tsbuildinfo

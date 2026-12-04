@@ -1,6 +1,13 @@
-# CRM API
+# CRM API (core)
 
-The API is a standalone NestJS workspace. Its routes use the `/api/v1` prefix.
+The core API is a NestJS workspace (`@myr-crm/core-api`). Its routes use the
+`/api/v1` prefix. It owns identity, tenancy, all CRM records, billing, the
+platform control panel and the Prisma schema. Browser traffic reaches it through
+the gateway (`server/gateway`); the **notification inbox routes**
+(`/api/v1/notifications*`) are served by
+[`notification-service`](../notification-service/README.md) and are not
+available on this process. Other services authorize callers through
+`GET|POST /api/v1/tenant-context`.
 
 From the repository root, create the local database and copy `.env.example` to
 `.env`:
@@ -14,7 +21,7 @@ npm run db:seed
 ```
 
 For a new local migration, use `npm run db:migrate` after editing
-`apps/api/prisma/schema.prisma`. Commit the generated migration folder. Do not
+`server/services/core-api/prisma/schema.prisma`. Commit the generated migration folder. Do not
 run reset commands against a shared or production database.
 
 Then start the applications:

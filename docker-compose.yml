@@ -16,5 +16,104 @@ services:
       timeout: 5s
       retries: 10
 
+  # LOCAL full stack: `docker compose --profile stack up --build`.
+  # `docker compose up -d postgres` keeps working exactly as before.
+  # NODE_ENV is development because the bundled Postgres has no TLS and the web
+  # origin is plain http; production requires TLS and an https WEB_ORIGIN.
+  migrate:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/service.Dockerfile
+      args: { WORKSPACE: "@myr-crm/core-api", SERVICE_DIR: server/services/core-api }
+    # Applies committed migrations only; never resets the database.
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment: &database
+      DATABASE_URL: postgresql://myrcrm:myrcrm@postgres:5432/myrcrm
+      DIRECT_URL: postgresql://myrcrm:myrcrm@postgres:5432/myrcrm
+      NODE_ENV: development
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  core-api:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/service.Dockerfile
+      args: { WORKSPACE: "@myr-crm/core-api", SERVICE_DIR: server/services/core-api }
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *database
+      API_PORT: "4000"
+      API_HOST: 0.0.0.0
+      WEB_ORIGIN: http://localhost:3000
+      # Browser -> Next.js -> gateway -> core API: Next.js and the gateway are two trusted hops.
+      TRUST_PROXY_HOPS: "2"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/v1/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/service.Dockerfile
+      args: { WORKSPACE: "@myr-crm/notification-service", SERVICE_DIR: server/services/notification-service }
+    restart: unless-stopped
+    environment:
+      <<: *database
+      NOTIFICATION_SERVICE_PORT: "4100"
+      NOTIFICATION_SERVICE_HOST: 0.0.0.0
+      CORE_API_URL: http://core-api:4000/api/v1
+    depends_on:
+      core-api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  gateway:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/service.Dockerfile
+      args: { WORKSPACE: "@myr-crm/gateway", SERVICE_DIR: server/gateway }
+    restart: unless-stopped
+    environment:
+      GATEWAY_PORT: "8080"
+      GATEWAY_HOST: 0.0.0.0
+      CORE_API_ORIGIN: http://core-api:4000
+      NOTIFICATION_SERVICE_ORIGIN: http://notification-service:4100
+    depends_on:
+      core-api: { condition: service_healthy }
+      notification-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args: { API_PROXY_URL: "http://gateway:8080/api/v1" }
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      gateway: { condition: service_healthy }
+
 volumes:
   myrcrm-postgres:

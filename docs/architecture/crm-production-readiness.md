@@ -45,7 +45,7 @@ The 80% estimate is the rounded simple average of the 22 scored capabilities abo
 | Layer | Current repository evidence |
 |---|---|
 | Frontend | Next.js App Router, React, TypeScript; UI under `src/` |
-| Backend | NestJS REST API under `apps/api/`, with global authentication, organization, and rate-limit guards |
+| Backend | NestJS REST API under `server/services/core-api/`, with global authentication, organization, and rate-limit guards |
 | Data access | Prisma ORM and migrations |
 | Database | PostgreSQL; Docker Compose supports local development |
 | Workspace | npm workspaces; this active checkout is not the pnpm/@hrm workspace described in the PDF |
