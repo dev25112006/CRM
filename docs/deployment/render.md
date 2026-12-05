@@ -85,11 +85,12 @@ PAYU_MERCHANT_SALT=<live merchant salt>
 PAYU_CALLBACK_URL=https://<your-render-service>.onrender.com/api/v1/billing/payu/return
 ```
 
-Use your actual Render URL in both `WEB_ORIGIN` and `PAYU_CALLBACK_URL`. The
-callback arrives at Next.js and its `/api/v1` rewrite forwards it through the
-gateway to the local core API. `API_PROXY_URL` must be set during the build so
-the Next.js rewrite targets the gateway in this same service (port `8080`, not
-`4000`). Leave `NEXT_PUBLIC_API_URL` unset. Never
+Use your actual Render URL in both `WEB_ORIGIN` and `PAYU_CALLBACK_URL`. Set
+`PAYU_CALLBACK_URL` for the frontend runtime as well; the frontend uses only its
+origin in the form-action CSP. The callback arrives at Next.js and its `/api/v1`
+rewrite forwards it through the gateway to the local core API. `API_PROXY_URL`
+must be set during the build so the Next.js rewrite targets the gateway in this
+same service (port `8080`, not `4000`). Leave `NEXT_PUBLIC_API_URL` unset. Never
 use live credentials in sandbox mode or expose the salt in browser code.
 
 Keep `PARTNER_SECRET_ENCRYPTION_KEY` stable after deployment. Generate it as 32

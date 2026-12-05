@@ -1,6 +1,27 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import { proxy } from './proxy';
+import { buildContentSecurityPolicy, proxy } from './proxy';
+
+describe('checkout form CSP', () => {
+  it('allows PayU and the configured HTTPS callback origin', () => {
+    const policy = buildContentSecurityPolicy(
+      'test-nonce',
+      false,
+      'https://myr-crm.example.com/api/v1/billing/payu/return',
+    );
+
+    expect(policy).toContain(
+      "form-action 'self' https://secure.payu.in https://test.payu.in https://myr-crm.example.com",
+    );
+  });
+
+  it('allows a localhost callback only in development', () => {
+    expect(buildContentSecurityPolicy('test-nonce', true, 'http://localhost:4000/api/v1/billing/payu/return'))
+      .toContain("form-action 'self' https://secure.payu.in https://test.payu.in http://localhost:4000");
+    expect(() => buildContentSecurityPolicy('test-nonce', false, 'http://localhost:4000/api/v1/billing/payu/return'))
+      .toThrow(/PAYU_CALLBACK_URL must use HTTPS/);
+  });
+});
 
 describe('auth proxy', () => {
   it('allows a request with the API session cookie', () => {

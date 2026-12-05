@@ -444,9 +444,20 @@ export class BillingController {
   }
 
   private async activateVerifiedPayment(
-    payment: { id: string; organizationId: string; requestedByUserId: string; planCode: string; paymentType: "TRIAL" | "PLAN" | "RENEWAL" | "SEAT_ADDON"; seatQuantity: number | null; seatUnitPrice: number | null; renewalBaseEndsAt: Date | null; createdAt: Date },
+    payment: { id: string; organizationId: string; requestedByUserId: string; planCode: string; transactionId: string; amount: { toString(): string }; paymentType: "TRIAL" | "PLAN" | "RENEWAL" | "SEAT_ADDON"; seatQuantity: number | null; seatUnitPrice: number | null; renewalBaseEndsAt: Date | null; createdAt: Date },
     verified: PayUVerification,
   ): Promise<{ result: "success" | "review"; activated: boolean }> {
+    const expectedAmount = amountInPaise(payment.amount.toString());
+    if (
+      verified.status !== "success" ||
+      verified.transactionId !== payment.transactionId ||
+      !verified.payuId ||
+      expectedAmount === null ||
+      amountInPaise(verified.amount) !== expectedAmount
+    ) {
+      throw new Error("Cannot activate a subscription without a matching, verified PayU payment");
+    }
+
     return this.prisma.$transaction(async (transaction) => {
       const currentPayment = await transaction.subscriptionPayment.findUnique({ where: { id: payment.id } });
       if (!currentPayment) return { result: "review", activated: false };

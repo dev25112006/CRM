@@ -1477,6 +1477,88 @@ html[data-color-mode="dark"] .app-shell .topbar .profile-button .avatar {
   color: #c3b9ff;
 }
 
+html[data-color-mode="dark"] .app-shell .mobile-menu-trigger {
+  border-color: #343944;
+  background: #14161c;
+}
+
+html[data-color-mode="dark"] .app-shell .mobile-menu-trigger span {
+  background: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .mobile-menu-trigger:hover {
+  border-color: #514783;
+  background: #242039;
+}
+
+html[data-color-mode="dark"] .mobile-nav-drawer {
+  border-color: #292d38;
+  background: linear-gradient(180deg, #14161c, #111319);
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow-raised);
+}
+
+html[data-color-mode="dark"] .mobile-nav-heading > button {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .mobile-nav-workspace {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .mobile-nav-workspace span {
+  color: #626b7a;
+}
+
+html[data-color-mode="dark"] .mobile-nav-link {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .mobile-nav-link:hover {
+  background: #242039;
+  color: #d7ceff;
+}
+
+html[data-color-mode="dark"] .mobile-nav-link.active {
+  border-color: #3a355b;
+  background: linear-gradient(100deg, #26213d, #21273b 72%, #1d2b3c);
+  color: #ded9ff;
+}
+
+html[data-color-mode="dark"] .mobile-nav-icon,
+html[data-color-mode="dark"] .mobile-nav-link.active .mobile-nav-icon {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .mobile-nav-footer,
+html[data-color-mode="dark"] .mobile-nav-account {
+  border-color: #292d38;
+  color: #8d98aa;
+}
+
+html[data-color-mode="dark"] .mobile-nav-footer span {
+  color: #626b7a;
+}
+
+html[data-color-mode="dark"] .mobile-nav-account > div {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .mobile-nav-account > div span {
+  color: #8d98aa;
+}
+
+html[data-color-mode="dark"] .mobile-nav-account > button {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .mobile-nav-account > button:hover {
+  background: #30294d;
+}
+
 .theme-brand-logo-dark {
   display: none !important;
 }
