@@ -1,6 +1,6 @@
 # Production Deployment Guide
 
-Two supported shapes. Both keep one PostgreSQL database and apply migrations
+The deployment shapes below keep one PostgreSQL database and apply migrations
 with `prisma migrate deploy` only.
 
 ## A. Single Render web service (existing deployment)
@@ -72,6 +72,12 @@ Only the web app (and, if used, the provisioning/partner/payment callback
 paths) should be public. `/internal/v1/*` is routed by the gateway to the core
 API and is protected by `CRM_PROVISIONING_TOKEN`; restrict it at the edge if the
 central backend is on a private network.
+
+## C. Hostinger Ubuntu VPS
+
+For an all-in-one VPS deployment with Nginx, systemd, the `deploy` user,
+`lpilot.appmyr.com`, and GitHub Actions auto-deploy after CI, follow
+[`hostinger-vps.md`](hostinger-vps.md).
 
 ## Graceful shutdown
 
