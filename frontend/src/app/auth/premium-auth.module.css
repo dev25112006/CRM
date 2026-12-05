@@ -522,3 +522,18 @@
   .chartEnd { fill: #fff; stroke: #765de6; stroke-width: 3; vector-effect: non-scaling-stroke; }
   .chartMonths { padding-top: 3px; font-size: 7px; }
 }
+
+@media (max-width: 720px) {
+  .page {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .formSide {
+    min-height: calc(100dvh - 98px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+}

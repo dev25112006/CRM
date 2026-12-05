@@ -1,0 +1,31 @@
+:where(.app-shell, .control-panel-page, .activities-screen, .tasks-screen) {
+  min-width: 0;
+}
+
+.app-shell :where(.main-panel, .content, .module-content, .panel, .panel > *, .dashboard-grid),
+.control-panel-page :where(.control-panel-content, .control-panel-layout),
+.activities-screen :where(.main-content, .page-wrap, .work-list),
+.tasks-screen :where(.tasks-board, .tasks-column, .tasks-detail) {
+  min-width: 0;
+}
+
+:where(.app-shell, .control-panel-page, .activities-screen, .tasks-screen) :where(img, svg, video, canvas) {
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .app-shell :where(input:not([type="checkbox"]), select, textarea),
+  .control-panel-page :where(input:not([type="checkbox"]), select, textarea),
+  .activities-screen :where(input:not([type="checkbox"]), select, textarea),
+  .tasks-screen :where(input:not([type="checkbox"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :where(.app-shell, .control-panel-page) :where(.table-scroll, .table-wrap, .table-container, .table-scroll-container) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}

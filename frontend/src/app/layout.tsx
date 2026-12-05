@@ -6,6 +6,7 @@ import { WorkspaceAutoRefreshProvider } from "./components/WorkspaceAutoRefresh"
 import { AppearanceProvider } from "./components/AppearanceMode";
 import "./globals.css";
 import "./ui-refresh.css";
+import "./responsive.css";
 
 // Request-bound CSP nonces must be attached during server rendering rather than static prerendering.
 export const dynamic = "force-dynamic";
