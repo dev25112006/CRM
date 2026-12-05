@@ -20,10 +20,26 @@ function withSecurityHeaders(response: NextResponse, policy: string) {
   return response;
 }
 
-export function proxy(request: NextRequest) {
-  const nonce = Buffer.from(randomUUID()).toString("base64");
-  const isDevelopment = process.env.NODE_ENV === "development";
-  const policy = [
+export function buildContentSecurityPolicy(
+  nonce: string,
+  isDevelopment: boolean,
+  payuCallbackUrl = process.env.PAYU_CALLBACK_URL,
+) {
+  const callback = payuCallbackUrl?.trim() ? new URL(payuCallbackUrl.trim()) : null;
+  const localTestCallback = callback && isDevelopment &&
+    callback.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(callback.hostname);
+  if (callback && callback.protocol !== "https:" && !localTestCallback) {
+    throw new Error("PAYU_CALLBACK_URL must use HTTPS except for localhost during development");
+  }
+  const formActionSources = [
+    "'self'",
+    "https://secure.payu.in",
+    "https://test.payu.in",
+    ...(callback ? [callback.origin] : []),
+  ];
+
+  return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
@@ -32,10 +48,15 @@ export function proxy(request: NextRequest) {
     "connect-src 'self' wss:",
     "object-src 'none'",
     "base-uri 'self'",
-    // Checkout forms are restricted to PayU's documented browser endpoints.
-    "form-action 'self' https://secure.payu.in https://test.payu.in",
+    `form-action ${formActionSources.join(" ")}`,
     "frame-ancestors 'none'",
   ].join("; ");
+}
+
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(randomUUID()).toString("base64");
+  const isDevelopment = process.env.NODE_ENV === "development";
+  const policy = buildContentSecurityPolicy(nonce, isDevelopment);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

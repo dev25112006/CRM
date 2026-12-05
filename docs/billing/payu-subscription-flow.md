@@ -39,21 +39,26 @@
   organization. Payment status reads require an Owner/Admin membership and are
   scoped to that authenticated workspace.
 
-## API configuration
+## API and frontend configuration
 
-Keep these values in the API environment only:
+Keep merchant credentials and payment mode in the API environment only:
 
 - `PAYU_MERCHANT_KEY`
 - `PAYU_MERCHANT_SALT`
 - `PAYU_MODE=test` or `PAYU_MODE=live`
+
+Configure the following URLs in the API environment. The frontend also needs
+`PAYU_CALLBACK_URL` at runtime so its Content Security Policy can allow the
+configured callback origin during PayU's hosted-checkout return:
+
 - `PAYU_CALLBACK_URL=https://<public-web-origin>/api/v1/billing/payu/return`
 - `WEB_ORIGIN=https://<public-web-origin>`
 
 The deployed public callback must route `/api/v1` to the NestJS API. For local
 sandbox work, use the local API callback URL and test credentials. Never place
-the salt in browser code, return it in an API response, or mix test and live
-credentials. A live checkout charges real money and requires a publicly
-reachable HTTPS callback.
+merchant credentials in frontend configuration, return the salt in an API
+response, or mix test and live credentials. A live checkout charges real money
+and requires a publicly reachable HTTPS callback.
 
 ## Operational boundary
 

@@ -56,7 +56,7 @@ describe("BillingController", () => {
     let paymentStatus = "PENDING";
     let purchaseCreates = 0;
     let purchaseData: Record<string, unknown> | undefined;
-    const payment = { id: "pay-a", organizationId: "org-a", requestedByUserId: "owner-a", planCode: "growth", paymentType: "SEAT_ADDON", seatQuantity: 2, seatUnitPrice: 150, renewalBaseEndsAt: null, createdAt: new Date() };
+    const payment = { id: "pay-a", organizationId: "org-a", requestedByUserId: "owner-a", planCode: "growth", transactionId: "txn-a", amount: "300.00", paymentType: "SEAT_ADDON", seatQuantity: 2, seatUnitPrice: 150, renewalBaseEndsAt: null, createdAt: new Date() };
     const transaction = {
       subscriptionPayment: {
         findUnique: async () => ({ ...payment, status: paymentStatus, failureReason: null }),
@@ -80,6 +80,35 @@ describe("BillingController", () => {
     assert.equal(purchaseData?.organizationId, "org-a");
     assert.equal(purchaseData?.quantity, 2);
     assert.equal(purchaseData?.unitPrice, 150);
+  });
+
+  it("refuses to activate a payment that PayU has not verified against the order", async () => {
+    let transactionStarted = false;
+    const controller = new BillingController({
+      $transaction: async () => { transactionStarted = true; },
+    } as never);
+    const activate = (controller as unknown as {
+      activateVerifiedPayment: (paymentData: {
+        id: string; organizationId: string; requestedByUserId: string; planCode: string; transactionId: string;
+        amount: string; paymentType: "PLAN"; seatQuantity: null; seatUnitPrice: null; renewalBaseEndsAt: null; createdAt: Date;
+      }, verification: { status: "success" | "pending"; transactionId: string | null; amount: string | null; payuId: string | null; bankReference: string | null }) => Promise<unknown>;
+    }).activateVerifiedPayment.bind(controller);
+    const payment = {
+      id: "pay-a", organizationId: "org-a", requestedByUserId: "owner-a", planCode: "growth",
+      transactionId: "txn-a", amount: "2499.00", paymentType: "PLAN" as const, seatQuantity: null,
+      seatUnitPrice: null, renewalBaseEndsAt: null, createdAt: new Date(),
+    };
+
+    await assert.rejects(activate(payment, {
+      status: "pending", transactionId: null, amount: null, payuId: null, bankReference: null,
+    }), /without a matching, verified PayU payment/);
+    await assert.rejects(activate(payment, {
+      status: "success", transactionId: "another-transaction", amount: "2499.00", payuId: "payu-a", bankReference: null,
+    }), /without a matching, verified PayU payment/);
+    await assert.rejects(activate(payment, {
+      status: "success", transactionId: "txn-a", amount: "1.00", payuId: "payu-a", bankReference: null,
+    }), /without a matching, verified PayU payment/);
+    assert.equal(transactionStarted, false);
   });
 
   it("returns selected workspace details, plans, and subscription status", async () => {
