@@ -26,6 +26,27 @@
     max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell .dialog-backdrop {
+    padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell :where(.record-dialog, .lead-detail-dialog, .company-profile-dialog) {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .app-shell .record-dialog > form > footer {
+    flex-wrap: wrap;
+  }
+
+  .app-shell :where(.module-table-footer, .vendor-table-footer, .billing-table-footer) {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
