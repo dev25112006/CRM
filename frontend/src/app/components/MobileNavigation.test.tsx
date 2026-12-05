@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { crmApiFetch } from '../../lib/api-client';
@@ -32,16 +32,24 @@ describe('MobileNavigation', () => {
     await user.click(screen.getByRole('button', { name: 'Open main menu' }));
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Activities' })).toHaveAttribute('aria-current', 'page');
+    await user.click(screen.getByRole('button', { name: 'Close menu' }));
+    const closeButtonDrawer = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(closeButtonDrawer.parentElement).toHaveClass('is-closing');
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument());
 
+    await user.click(screen.getByRole('button', { name: 'Open main menu' }));
     const backdrop = document.body.querySelector('.mobile-nav-layer');
     if (!backdrop) throw new Error('Mobile navigation backdrop was not rendered.');
     expect(backdrop.parentElement).toBe(document.body);
     await user.click(backdrop);
-    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument();
+    expect(backdrop).toHaveClass('is-closing');
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Open main menu' }));
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument();
+    const closingDrawer = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(closingDrawer.parentElement).toHaveClass('is-closing');
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument());
   });
 
   it('shows the signed-in user and a sign-out action in the mobile menu', async () => {

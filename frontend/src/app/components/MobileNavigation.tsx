@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { crmApiFetch } from '../../lib/api-client';
 import { crmNavigation, navigationForModules } from '../../lib/crm-navigation';
 import { ThemeBrandLogo } from './ThemeBrandLogo';
@@ -15,9 +15,41 @@ const navigationGlyphs: Record<string, string> = {
 
 export default function MobileNavigation({ active, enabledModules }: { active: string; enabledModules?: string[] }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [user, setUser] = useState<{ name: string; email: string } | null>(null);
   const [workspaceName, setWorkspaceName] = useState('Workspace');
   const visibleItems = navigationForModules(crmNavigation, enabledModules ?? null);
+
+  function openMenu() {
+    if (closeTimer.current) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setMounted(true);
+    setClosing(false);
+    setOpen(true);
+  }
+
+  function closeMenu() {
+    if (!mounted || closing || closeTimer.current) return;
+    setOpen(false);
+    setClosing(true);
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      setMounted(false);
+      setClosing(false);
+      return;
+    }
+    closeTimer.current = setTimeout(() => {
+      closeTimer.current = null;
+      setMounted(false);
+      setClosing(false);
+    }, 180);
+  }
 
   useEffect(() => {
     let active = true;
@@ -72,9 +104,21 @@ export default function MobileNavigation({ active, enabledModules }: { active: s
   }, []);
 
   useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) { if (event.key === 'Escape') setOpen(false); }
+    if (!mounted) return;
+    function closeOnEscape(event: KeyboardEvent) { if (event.key === 'Escape') closeMenu(); }
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mounted]);
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
 
   async function signOut() {
@@ -85,12 +129,19 @@ export default function MobileNavigation({ active, enabledModules }: { active: s
     window.location.assign('/sign-in');
   }
 
-  const menuLayer = open && typeof document !== 'undefined' ? createPortal(
-    <div className="mobile-nav-layer" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <nav className="mobile-nav-drawer" id="mobile-module-menu" aria-label="Main navigation">
+  const menuLayer = mounted && typeof document !== 'undefined' ? createPortal(
+    <div
+      className={`mobile-nav-layer${closing ? ' is-closing' : ''}`}
+      onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }}
+    >
+      <nav
+        className="mobile-nav-drawer"
+        id="mobile-module-menu"
+        aria-label="Main navigation"
+      >
         <div className="mobile-nav-heading">
           <ThemeBrandLogo className="mobile-nav-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
-          <button type="button" aria-label="Close menu" onClick={() => setOpen(false)}>×</button>
+          <button type="button" aria-label="Close menu" onClick={closeMenu}>×</button>
         </div>
         <p className="mobile-nav-workspace">{workspaceName} <span>·</span> WORKSPACE</p>
         <div className="mobile-nav-links">
@@ -100,7 +151,7 @@ export default function MobileNavigation({ active, enabledModules }: { active: s
               href={item.href}
               className={`mobile-nav-link${active === item.label ? ' active' : ''}`}
               aria-current={active === item.label ? 'page' : undefined}
-              onClick={() => setOpen(false)}
+              onClick={closeMenu}
             >
               <span className="mobile-nav-icon" aria-hidden="true">{navigationGlyphs[item.icon]}</span>
               <span>{item.label}</span>
@@ -129,7 +180,7 @@ export default function MobileNavigation({ active, enabledModules }: { active: s
         aria-label={open ? 'Close main menu' : 'Open main menu'}
         aria-expanded={open}
         aria-controls="mobile-module-menu"
-        onClick={() => setOpen((value) => !value)}
+        onClick={open ? closeMenu : openMenu}
       >
         <span /><span /><span />
       </button>
