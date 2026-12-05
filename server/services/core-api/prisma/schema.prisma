@@ -136,6 +136,27 @@ enum ActivityPriority {
   @@map("activity_priority")
 }
 
+enum TaskRecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+
+  @@map("task_recurrence_frequency")
+}
+
+enum ActivityCategory {
+  GENERAL            @map("general")
+  FOLLOW_UP          @map("follow_up")
+  DEMO               @map("demo")
+  FIELD_VISIT         @map("field_visit")
+  LEAD_VERIFICATION  @map("lead_verification")
+  CUSTOMER_MEETING   @map("customer_meeting")
+  OTHER              @map("other")
+
+  @@map("activity_category")
+}
+
 enum VendorStatus {
   ACTIVE  @map("active")
   PENDING @map("pending")
@@ -278,6 +299,7 @@ model Organization {
   memberships            Membership[]
   workspaceRoles         WorkspaceRole[]
   leads                  Lead[]
+  leadAssignmentHistory  LeadAssignmentHistory[]
   leadConversions        LeadConversion[]
   leadCalls              LeadCall[]
   contacts               Contact[]
@@ -286,6 +308,14 @@ model Organization {
   pipelines              Pipeline[]
   deals                  Deal[]
   activities             Activity[]
+  taskProjects           TaskProject[]
+  taskStages             TaskStage[]
+  tasks                  Task[]
+  taskComments           TaskComment[]
+  taskHistory            TaskHistory[]
+  taskChecklistItems     TaskChecklistItem[]
+  taskDependencies       TaskDependency[]
+  taskTemplates          TaskTemplate[]
   emailMessages          EmailMessage[]
   automationRules        AutomationRule[]
   automationRuns         AutomationRun[]
@@ -330,7 +360,7 @@ model SubscriptionPlan {
   currency        String   @default("INR") @db.Char(3)
   billingInterval Int      @default(30) @map("billing_interval_days")
   features        String[] @default([])
-  modules         String[] @default(["leads", "contacts", "companies", "deals", "activities", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"])
+  modules         String[] @default(["leads", "contacts", "companies", "deals", "activities", "tasks", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"])
   employeeLimit   Int?     @map("employee_limit")
   additionalSeatsEnabled Boolean @default(false) @map("additional_seats_enabled")
   additionalSeatPrice Int @default(0) @map("additional_seat_price")
@@ -420,6 +450,8 @@ model Membership {
   customRole             WorkspaceRole?            @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
   leadsOwned             Lead[]                   @relation("LeadOwner")
   leadsCreated           Lead[]                   @relation("LeadCreator")
+  leadAssignmentsReceived LeadAssignmentHistory[] @relation("LeadAssignmentRecipient")
+  leadAssignmentsAuthored LeadAssignmentHistory[] @relation("LeadAssignmentActor")
   leadCallsLogged        LeadCall[]                @relation("LeadCallLogger")
   leadConversionsMade    LeadConversion[]          @relation("LeadConversionActor")
   contactsOwned          Contact[]                @relation("ContactOwner")
@@ -436,6 +468,14 @@ model Membership {
   automationRulesCreated AutomationRule[]         @relation("AutomationRuleCreator")
   notificationsReceived  Notification[]           @relation("NotificationRecipient")
   auditLogsAuthored      AuditLog[]               @relation("AuditLogActor")
+  taskCommentsAuthored   TaskComment[]             @relation("TaskCommentAuthor")
+  taskHistoryAuthored    TaskHistory[]             @relation("TaskHistoryActor")
+  taskChecklistItemsCompleted TaskChecklistItem[]  @relation("TaskChecklistCompleter")
+  tasksAssigned          Task[]                    @relation("TaskAssignee")
+  tasksCreated           Task[]                    @relation("TaskCreator")
+  taskProjectsCreated    TaskProject[]              @relation("TaskProjectCreator")
+  taskTemplatesCreated   TaskTemplate[]             @relation("TaskTemplateCreator")
+  taskDependenciesCreated TaskDependency[]          @relation("TaskDependencyCreator")
   billingProductsCreated     BillingProduct[]     @relation("BillingProductCreator")
   billingInvoicesCreated     BillingInvoice[]     @relation("BillingInvoiceCreator")
   billingInvoicesOwned       BillingInvoice[]     @relation("BillingInvoiceOwner")
@@ -457,6 +497,7 @@ model WorkspaceRole {
   name              String         @db.VarChar(60)
   description       String         @default("") @db.VarChar(200)
   permissionProfile MembershipRole @map("permission_profile")
+  permissions       Json?
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -690,6 +731,7 @@ model Lead {
   automationRuns  AutomationRun[]
   calls           LeadCall[]
   conversion      LeadConversion?
+  assignmentHistory LeadAssignmentHistory[]
 
   @@unique([organizationId, id])
   @@index([organizationId, archivedAt, createdAt])
@@ -722,6 +764,25 @@ model LeadConversion {
   @@index([organizationId, contactId])
   @@index([organizationId, dealId])
   @@map("lead_conversions")
+}
+
+model LeadAssignmentHistory {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @map("organization_id") @db.Uuid
+  leadId             String       @map("lead_id") @db.Uuid
+  fromUserId         String?      @map("from_user_id") @db.Uuid
+  toUserId           String       @map("to_user_id") @db.Uuid
+  actorUserId        String       @map("actor_user_id") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead               Lead         @relation(fields: [organizationId, leadId], references: [organizationId, id], onDelete: Cascade)
+  recipient          Membership   @relation("LeadAssignmentRecipient", fields: [organizationId, toUserId], references: [organizationId, userId], onDelete: Restrict)
+  actor              Membership   @relation("LeadAssignmentActor", fields: [organizationId, actorUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, leadId, createdAt])
+  @@index([organizationId, toUserId, createdAt])
+  @@map("lead_assignment_history")
 }
 
 model LeadCall {
@@ -891,15 +952,201 @@ model Deal {
   @@map("deals")
 }
 
+model TaskProject {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  name            String       @db.VarChar(120)
+  description     String?      @db.Text
+  color           String       @default("#6366f1") @db.VarChar(16)
+  createdByUserId String       @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt      DateTime?    @map("archived_at") @db.Timestamptz(3)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  creator         Membership   @relation("TaskProjectCreator", fields: [organizationId, createdByUserId], references: [organizationId, userId], onDelete: Restrict)
+  tasks           Task[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@index([organizationId, archivedAt, createdAt])
+  @@map("task_projects")
+}
+
+model TaskStage {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  name           String        @db.VarChar(48)
+  status         ActivityStatus @default(OPEN)
+  position       Int           @default(0)
+  color          String        @default("#6366f1") @db.VarChar(16)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt     DateTime?     @map("archived_at") @db.Timestamptz(3)
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tasks          Task[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@index([organizationId, archivedAt, position])
+  @@map("task_stages")
+}
+
+model Task {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  organizationId        String                   @map("organization_id") @db.Uuid
+  projectId             String?                  @map("project_id") @db.Uuid
+  stageId               String                   @map("stage_id") @db.Uuid
+  parentTaskId          String?                  @map("parent_task_id") @db.Uuid
+  recurrenceParentId    String?                  @map("recurrence_parent_id") @db.Uuid
+  recurrenceFrequency   TaskRecurrenceFrequency? @map("recurrence_frequency")
+  recurrenceInterval    Int                      @default(1) @map("recurrence_interval")
+  recurrenceEndAt       DateTime?                @map("recurrence_end_at") @db.Timestamptz(3)
+  category              ActivityCategory?
+  title                 String                   @db.VarChar(160)
+  description           String?                  @db.Text
+  status                ActivityStatus           @default(OPEN)
+  priority              ActivityPriority         @default(NORMAL)
+  dueAt                 DateTime?                @map("due_at") @db.Timestamptz(3)
+  completedAt           DateTime?                @map("completed_at") @db.Timestamptz(3)
+  assignedToUserId      String?                  @map("assigned_to_user_id") @db.Uuid
+  relatedToType         RelatedRecordType?       @map("related_to_type")
+  relatedToId           String?                  @map("related_to_id") @db.Uuid
+  createdByUserId       String                   @map("created_by_user_id") @db.Uuid
+  createdAt             DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt            DateTime?                @map("archived_at") @db.Timestamptz(3)
+  organization          Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project               TaskProject?             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  stage                 TaskStage                @relation(fields: [organizationId, stageId], references: [organizationId, id], onDelete: Restrict)
+  parentTask            Task?                    @relation("TaskSubtasks", fields: [organizationId, parentTaskId], references: [organizationId, id], onDelete: Cascade)
+  subtasks              Task[]                   @relation("TaskSubtasks")
+  recurrenceParent      Task?                    @relation("TaskRecurrence", fields: [organizationId, recurrenceParentId], references: [organizationId, id], onDelete: Cascade)
+  recurrenceChild       Task?                    @relation("TaskRecurrence")
+  assignee              Membership?              @relation("TaskAssignee", fields: [organizationId, assignedToUserId], references: [organizationId, userId], onDelete: Restrict)
+  creator               Membership               @relation("TaskCreator", fields: [organizationId, createdByUserId], references: [organizationId, userId], onDelete: Restrict)
+  scheduledActivity     Activity?                @relation("TaskScheduleActivity")
+  notifications         Notification[]            @relation("TaskNotification")
+  comments              TaskComment[]
+  history               TaskHistory[]
+  checklistItems        TaskChecklistItem[]
+  dependencies          TaskDependency[]          @relation("TaskDependencies")
+  dependents            TaskDependency[]          @relation("TaskDependents")
+  automationRuns        AutomationRun[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, recurrenceParentId])
+  @@index([organizationId, archivedAt, dueAt])
+  @@index([organizationId, status, archivedAt])
+  @@index([organizationId, assignedToUserId, archivedAt])
+  @@index([organizationId, projectId, archivedAt])
+  @@index([organizationId, relatedToType, relatedToId])
+  @@map("tasks")
+}
+
+model TaskChecklistItem {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  taskId            String       @map("task_id") @db.Uuid
+  title             String       @db.VarChar(240)
+  position          Int          @default(0)
+  completedAt       DateTime?    @map("completed_at") @db.Timestamptz(3)
+  completedByUserId String?      @map("completed_by_user_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task              Task         @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
+  completer         Membership?  @relation("TaskChecklistCompleter", fields: [organizationId, completedByUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, taskId, position])
+  @@map("task_checklist_items")
+}
+
+model TaskDependency {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  taskId            String       @map("task_id") @db.Uuid
+  dependsOnTaskId   String       @map("depends_on_task_id") @db.Uuid
+  createdByUserId   String       @map("created_by_user_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task              Task         @relation("TaskDependencies", fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
+  dependsOn         Task         @relation("TaskDependents", fields: [organizationId, dependsOnTaskId], references: [organizationId, id], onDelete: Cascade)
+  creator           Membership   @relation("TaskDependencyCreator", fields: [organizationId, createdByUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, taskId, dependsOnTaskId])
+  @@index([organizationId, dependsOnTaskId])
+  @@map("task_dependencies")
+}
+
+model TaskTemplate {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @map("organization_id") @db.Uuid
+  name            String       @db.VarChar(120)
+  title           String       @db.VarChar(160)
+  description     String?      @db.Text
+  priority        ActivityPriority @default(NORMAL)
+  checklistItems  String[]     @default([]) @map("checklist_items")
+  createdByUserId String       @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt      DateTime?    @map("archived_at") @db.Timestamptz(3)
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  creator         Membership   @relation("TaskTemplateCreator", fields: [organizationId, createdByUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@index([organizationId, archivedAt, createdAt])
+  @@map("task_templates")
+}
+
+model TaskComment {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  taskId         String       @map("task_id") @db.Uuid
+  authorUserId   String       @map("author_user_id") @db.Uuid
+  body           String       @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task           Task         @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
+  author         Membership   @relation("TaskCommentAuthor", fields: [organizationId, authorUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, taskId, createdAt])
+  @@map("task_comments")
+}
+
+model TaskHistory {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  taskId         String       @map("task_id") @db.Uuid
+  actorUserId    String       @map("actor_user_id") @db.Uuid
+  action         String       @db.VarChar(48)
+  fromValue      String?      @map("from_value") @db.VarChar(500)
+  toValue        String?      @map("to_value") @db.VarChar(500)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task           Task         @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
+  actor          Membership   @relation("TaskHistoryActor", fields: [organizationId, actorUserId], references: [organizationId, userId], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, taskId, createdAt])
+  @@map("task_history")
+}
+
 model Activity {
   id               String             @id @default(uuid()) @db.Uuid
   organizationId   String             @map("organization_id") @db.Uuid
   type             ActivityType
+  category         ActivityCategory?
   title            String             @db.VarChar(160)
   description      String?            @db.Text
   status           ActivityStatus     @default(OPEN)
   priority         ActivityPriority   @default(NORMAL)
   dueAt            DateTime?          @map("due_at") @db.Timestamptz(3)
+  durationMinutes  Int?               @map("duration_minutes")
+  meetingType      String?            @map("meeting_type") @db.VarChar(64)
+  location         String?            @db.VarChar(500)
+  linkedTaskId     String?            @map("linked_task_id") @db.Uuid
   completedAt      DateTime?          @map("completed_at") @db.Timestamptz(3)
   assignedToUserId String?            @map("assigned_to_user_id") @db.Uuid
   relatedToType    RelatedRecordType? @map("related_to_type")
@@ -911,10 +1158,12 @@ model Activity {
   organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   assignee         Membership?        @relation("ActivityAssignee", fields: [organizationId, assignedToUserId], references: [organizationId, userId], onDelete: Restrict)
   creator          Membership         @relation("ActivityCreator", fields: [organizationId, createdByUserId], references: [organizationId, userId], onDelete: Restrict)
-  notifications    Notification[]
+  notifications    Notification[]    @relation("ActivityNotification")
   leadCall         LeadCall?
+  linkedTask       Task?               @relation("TaskScheduleActivity", fields: [organizationId, linkedTaskId], references: [organizationId, id], onDelete: Cascade)
 
   @@unique([organizationId, id])
+  @@unique([organizationId, linkedTaskId])
   @@index([organizationId, archivedAt, dueAt])
   @@index([organizationId, status, archivedAt])
   @@index([organizationId, assignedToUserId, archivedAt])
@@ -927,6 +1176,7 @@ model Notification {
   organizationId  String           @map("organization_id") @db.Uuid
   recipientUserId String           @map("recipient_user_id") @db.Uuid
   activityId      String?          @map("activity_id") @db.Uuid
+  taskId          String?          @map("task_id") @db.Uuid
   resourceId      String?          @map("resource_id") @db.Uuid
   type            NotificationType
   title           String           @db.VarChar(160)
@@ -935,7 +1185,8 @@ model Notification {
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   recipient       Membership       @relation("NotificationRecipient", fields: [organizationId, recipientUserId], references: [organizationId, userId], onDelete: Cascade)
-  activity        Activity?        @relation(fields: [organizationId, activityId], references: [organizationId, id], onDelete: Cascade)
+  activity        Activity?        @relation("ActivityNotification", fields: [organizationId, activityId], references: [organizationId, id], onDelete: Cascade)
+  task            Task?            @relation("TaskNotification", fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
 
   @@index([organizationId, recipientUserId, readAt, createdAt])
   @@map("notifications")
@@ -1025,11 +1276,13 @@ model AutomationRun {
   organizationId String         @map("organization_id") @db.Uuid
   ruleId         String         @map("rule_id") @db.Uuid
   leadId         String         @map("lead_id") @db.Uuid
-  activityId     String         @map("activity_id") @db.Uuid
+  activityId     String?        @map("activity_id") @db.Uuid
+  taskId         String?        @map("task_id") @db.Uuid
   ranAt          DateTime       @default(now()) @map("ran_at") @db.Timestamptz(3)
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   rule           AutomationRule @relation(fields: [organizationId, ruleId], references: [organizationId, id], onDelete: Cascade)
   lead           Lead           @relation(fields: [organizationId, leadId], references: [organizationId, id], onDelete: Cascade)
+  task           Task?          @relation(fields: [organizationId, taskId], references: [organizationId, id], onDelete: Cascade)
 
   @@unique([ruleId, leadId])
   @@index([organizationId, ranAt])

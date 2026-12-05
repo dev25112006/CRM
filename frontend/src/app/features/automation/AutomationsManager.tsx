@@ -21,7 +21,7 @@ type AutomationRule = {
   runCount: number;
   lastRunAt: string | null;
 };
-type AutomationRun = { id: string; leadName: string; leadCompany: string; activityId: string; ranAt: string };
+type AutomationRun = { id: string; leadName: string; leadCompany: string; taskId: string; ranAt: string };
 
 const statuses: LeadStatus[] = ["new", "contacted", "qualified", "disqualified"];
 const priorities: Priority[] = ["low", "normal", "high"];

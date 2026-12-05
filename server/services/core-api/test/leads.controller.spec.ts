@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { LeadsController } from "../src/leads/leads.controller.js";
 
 const createController = (prisma: unknown) =>
@@ -39,6 +39,7 @@ describe("LeadsController", () => {
 
   it("uses server verified tenant and actor IDs when creating a lead", async () => {
     let args: Record<string, unknown> | undefined;
+    let assignmentData: Record<string, unknown> | undefined;
     const lead = {
       id: "lead-a", name: "Olivia Rhye", company: "Northstar", source: "WEBSITE", status: "NEW",
       ownerUserId: "user-a", createdAt: new Date(), updatedAt: new Date(), owner: { role: "OWNER", user: { name: "Maya Chen" } },
@@ -47,6 +48,7 @@ describe("LeadsController", () => {
       $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
         organizationSettings: { findUnique: async () => null },
         membership: { findMany: async () => [] },
+        leadAssignmentHistory: { create: async ({ data }: { data: Record<string, unknown> }) => { assignmentData = data; return data; } },
         lead: { create: async (value: Record<string, unknown>) => { args = value; return lead; } },
       }),
     };
@@ -59,6 +61,7 @@ describe("LeadsController", () => {
     assert.equal(data.organizationId, "org-a");
     assert.equal(data.ownerUserId, "user-a");
     assert.equal(data.createdByUserId, "user-a");
+    assert.deepEqual(assignmentData, { organizationId: "org-a", leadId: "lead-a", fromUserId: null, toUserId: "user-a", actorUserId: "user-a" });
   });
 
   it("detects duplicate email inside the active tenant and representative ownership scope", async () => {
@@ -224,7 +227,7 @@ describe("LeadsController", () => {
       organizationId: "org-a",
       actorUserId: "user-a",
       action: "CREATE",
-      resourceType: "activity",
+      resourceType: "task",
       resourceId: "activity-generated",
     });
   });
@@ -239,6 +242,7 @@ describe("LeadsController", () => {
       $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
         organizationSettings: { findUnique: async () => null },
         membership: { findMany: async () => [] },
+        leadAssignmentHistory: { create: async () => undefined },
         lead: { create: async (args: { data: Record<string, unknown> }) => { createArgs = args; return lead; } },
       }),
     };
@@ -285,6 +289,7 @@ describe("LeadsController", () => {
         membership: {
           findMany: async () => [{ userId: employeeA }, { userId: employeeB }],
         },
+        leadAssignmentHistory: { createMany: async () => ({ count: 3 }) },
         lead: {
           findMany: async () => [{ id: first }, { id: second }, { id: "33333333-3333-4333-8333-333333333333" }],
           updateMany: async ({ where, data }: { where: { id: { in: string[] } }; data: { ownerUserId: string } }) => {
@@ -316,6 +321,7 @@ describe("LeadsController", () => {
     const prisma = {
       $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
         membership: { findMany: async () => [{ userId: employeeA }, { userId: employeeB }] },
+        leadAssignmentHistory: { createMany: async () => ({ count: 2 }) },
         lead: {
           findMany: async ({ where }: { where: Record<string, unknown> }) => {
             leadWhere = where;
@@ -340,11 +346,11 @@ describe("LeadsController", () => {
     assert.deepEqual(updatedOwners, [employeeA, employeeB]);
   });
 
-  it("does not allow sales managers to distribute leads", async () => {
+  it("does not allow read-only users to distribute leads", async () => {
     const controller = createController({});
     await assert.rejects(
       controller.distribute(
-        { userId: "user-a", orgId: "org-a", organizationRole: "sales_manager", headers: {}, params: {}, path: "/api/v1/leads/distribute" },
+        { userId: "user-a", orgId: "org-a", organizationRole: "read_only", headers: {}, params: {}, path: "/api/v1/leads/distribute" },
         { scope: "all", assigneeUserIds: ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] },
       ),
       ForbiddenException,
@@ -368,6 +374,7 @@ describe("LeadsController", () => {
           update: async () => ({ leadAutoAssignCursor: 2 }),
         },
         membership: { findMany: async () => [{ userId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }, { userId: assignedTo }] },
+        leadAssignmentHistory: { create: async () => undefined },
         lead: {
           create: async (args: { data: Record<string, unknown> }) => { createArgs = args.data; return lead; },
         },
@@ -442,6 +449,7 @@ describe("LeadsController", () => {
     const controller = createController({
       membership: { findMany: async () => [{ userId: employeeA }, { userId: employeeB }] },
       $transaction: async (operation: (tx: unknown) => Promise<unknown>) => operation({
+        leadAssignmentHistory: { createMany: async () => ({ count: 2 }) },
         lead: {
           findMany: async () => [{ id: leadA }, { id: leadB }],
           updateMany: async ({ where, data }: { where: { id: string }; data: { ownerUserId: string } }) => {
@@ -558,5 +566,174 @@ describe("LeadsController", () => {
     assert.equal(data.activities[0]?.id, "activity-a");
     assert.equal(data.activities[0]?.call.status, "connected");
     assert.equal(data.activities[0]?.call.durationSeconds, 80);
+  });
+
+  it("schedules field work as a linked meeting and task in one transaction", async () => {
+    const activityRecords: Record<string, unknown>[] = [];
+    let taskData: Record<string, unknown> | undefined;
+    let historyCount = 0;
+    const controller = createController({
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
+        lead: {
+          findFirst: async () => ({ id: "lead-a", name: "Ada Lovelace" }),
+          updateMany: async () => ({ count: 1 }),
+        },
+        membership: { findFirst: async () => ({
+          userId: "user-a",
+          role: "SALES_REP",
+          enabledModules: ["tasks"],
+          customRoleId: null,
+          customRole: null,
+        }) },
+        taskStage: { findMany: async () => [{ id: "stage-a", status: "OPEN" }] },
+        task: {
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            taskData = data;
+            return { id: "task-a", status: "OPEN" };
+          },
+        },
+        activity: {
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            activityRecords.push(data);
+            return { id: "meeting-a" };
+          },
+        },
+        taskHistory: { create: async () => { historyCount += 1; return {}; } },
+        auditLog: { create: async () => undefined },
+      }),
+    });
+
+    const result = await controller.scheduleFieldWork(
+      { userId: "user-a", orgId: "org-a", organizationRole: "sales_rep", enabledModules: ["tasks"], headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+      "lead-a",
+      { category: "demo", title: "Northstar product demo", dueAt: "2026-11-25T10:00:00.000Z", durationMinutes: 45, location: "Conference room" },
+    );
+
+    assert.equal(taskData?.category, "DEMO");
+    assert.equal(taskData?.relatedToId, "lead-a");
+    assert.equal(activityRecords.length, 1);
+    assert.equal(activityRecords[0]?.type, "MEETING");
+    assert.equal(activityRecords[0]?.linkedTaskId, "task-a");
+    assert.equal(activityRecords[0]?.durationMinutes, 45);
+    assert.equal(activityRecords[0]?.location, "Conference room");
+    assert.equal(historyCount, 2);
+    assert.deepEqual(result, { data: { activityId: "meeting-a", taskId: "task-a" } });
+  });
+
+  it("lets a manager assign booked field work to an active field executive", async () => {
+    const assignedToUserId = "22222222-2222-4222-8222-222222222222";
+    const activityRecords: Record<string, unknown>[] = [];
+    let taskData: Record<string, unknown> | undefined;
+    let notification: Record<string, unknown> | undefined;
+    let assigneeQuery: Record<string, unknown> | undefined;
+    const controller = createController({
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
+        lead: { findFirst: async () => ({ id: "lead-a", name: "Ada Lovelace" }) },
+        membership: { findFirst: async ({ where }: { where: Record<string, unknown> }) => {
+          assigneeQuery = where;
+          return {
+            userId: assignedToUserId,
+            role: "SALES_REP",
+            enabledModules: ["tasks"],
+            customRoleId: null,
+            customRole: null,
+          };
+        } },
+        taskStage: { findMany: async () => [{ id: "stage-a", status: "OPEN" }] },
+        task: {
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            taskData = data;
+            return { id: "task-a", status: "OPEN" };
+          },
+        },
+        taskHistory: { create: async () => ({}) },
+        activity: {
+          create: async ({ data }: { data: Record<string, unknown> }) => {
+            activityRecords.push(data);
+            return { id: "meeting-a" };
+          },
+        },
+        notification: { create: async ({ data }: { data: Record<string, unknown> }) => { notification = data; return data; } },
+        auditLog: { create: async () => undefined },
+      }),
+    });
+
+    await controller.scheduleFieldWork(
+      { userId: "manager-a", orgId: "org-a", organizationRole: "sales_manager", enabledModules: ["tasks"], headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+      "lead-a",
+      { category: "field_visit", title: "Northstar site visit", dueAt: "2026-11-25T10:00:00.000Z", assignedToUserId },
+    );
+
+    assert.equal(activityRecords.length, 1);
+    assert.equal(taskData?.assignedToUserId, assignedToUserId);
+    assert.equal(activityRecords[0]?.assignedToUserId, assignedToUserId);
+    assert.equal(assigneeQuery?.organizationId, "org-a");
+    assert.equal(assigneeQuery?.userId, assignedToUserId);
+    assert.equal(notification?.recipientUserId, assignedToUserId);
+    assert.equal(notification?.taskId, "task-a");
+  });
+
+  it("rejects assigning field work to a teammate without Tasks access", async () => {
+    const assignedToUserId = "22222222-2222-4222-8222-222222222222";
+    const controller = createController({
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({
+        lead: { findFirst: async () => ({ id: "lead-a", name: "Ada Lovelace" }) },
+        membership: {
+          findFirst: async () => ({
+            userId: assignedToUserId,
+            role: "SALES_REP",
+            enabledModules: [],
+            customRoleId: null,
+            customRole: null,
+          }),
+        },
+      }),
+    });
+
+    await assert.rejects(controller.scheduleFieldWork(
+      { userId: "manager-a", orgId: "org-a", organizationRole: "sales_manager", enabledModules: ["tasks"], headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+      "lead-a",
+      { category: "field_visit", title: "Northstar site visit", dueAt: "2026-11-25T10:00:00.000Z", assignedToUserId },
+    ), BadRequestException);
+  });
+
+  it("requires the Tasks module and task creation permission to schedule field work", async () => {
+    const controller = createController({});
+    const body = { category: "field_visit", title: "Visit", dueAt: "2026-11-25T10:00:00.000Z" };
+
+    await assert.rejects(controller.scheduleFieldWork(
+      { userId: "user-a", orgId: "org-a", organizationRole: "sales_rep", enabledModules: ["activities"], headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+      "lead-a",
+      body,
+    ), ForbiddenException);
+    await assert.rejects(controller.scheduleFieldWork(
+      { userId: "user-a", orgId: "org-a", organizationRole: "sales_rep", enabledModules: ["tasks"], workspacePermissions: ["field_work.schedule"], headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+      "lead-a",
+      body,
+    ), ForbiddenException);
+  });
+
+  it("does not allow a role without field-work scheduling permission to schedule a visit", async () => {
+    await assert.rejects(
+      createController({}).scheduleFieldWork(
+        { userId: "user-a", orgId: "org-a", organizationRole: "read_only", headers: {}, params: {}, path: "/api/v1/leads/lead-a/field-work" },
+        "lead-a",
+        { category: "field_visit", title: "Visit", dueAt: "2026-11-25T10:00:00.000Z" },
+      ),
+      ForbiddenException,
+    );
+  });
+
+  it("shows field executives the booking action only when Tasks is enabled", async () => {
+    const controller = createController({ organizationSettings: { findUnique: async () => null } });
+    const disabled = await controller.getAssignmentSettings({
+      userId: "user-a", orgId: "org-a", organizationRole: "sales_rep", enabledModules: ["activities"], headers: {}, params: {}, path: "/api/v1/leads/assignment-settings",
+    });
+    const enabled = await controller.getAssignmentSettings({
+      userId: "user-a", orgId: "org-a", organizationRole: "sales_rep", enabledModules: ["tasks"], headers: {}, params: {}, path: "/api/v1/leads/assignment-settings",
+    });
+
+    assert.equal(disabled.data.canScheduleFieldWork, false);
+    assert.equal(enabled.data.canScheduleFieldWork, true);
   });
 });

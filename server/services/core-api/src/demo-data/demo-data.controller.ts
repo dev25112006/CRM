@@ -493,9 +493,11 @@ export class DemoDataService {
         { type: "CALL" as const, title: "Quarterly account check-in", description: "Review adoption and expansion opportunities.", status: "OPEN" as const, priority: "NORMAL" as const, dueIn: 7, relatedToType: "COMPANY" as const, relatedToId: companyIds[2]! },
         { type: "TASK" as const, title: "Share renewal options", description: "Prepare a renewal comparison for the customer.", status: "OPEN" as const, priority: "HIGH" as const, dueIn: 8, relatedToType: "DEAL" as const, relatedToId: dealIds[1]! },
       ];
+      const taskStages = await tx.taskStage.findMany({ where: { organizationId, archivedAt: null } });
+      const stageByStatus = new Map(taskStages.map((stage) => [stage.status, stage.id]));
       await tx.activity.createMany({
         skipDuplicates: true,
-        data: activityData.map(({ dueIn, ...activity }, index) => ({
+        data: activityData.flatMap(({ dueIn, ...activity }, index) => activity.type === "TASK" ? [] : [{
           ...activity,
           id: activityIds[index]!,
           organizationId,
@@ -503,7 +505,25 @@ export class DemoDataService {
           completedAt: activity.status === "COMPLETED" ? dateOffset(-2) : null,
           assignedToUserId: userId,
           createdByUserId: userId,
-        })),
+        }]),
+      });
+      await tx.task.createMany({
+        skipDuplicates: true,
+        data: activityData.flatMap(({ dueIn, ...task }, index) => task.type !== "TASK" ? [] : [{
+          id: activityIds[index]!,
+          organizationId,
+          stageId: stageByStatus.get(task.status)!,
+          title: task.title,
+          description: task.description,
+          status: task.status,
+          priority: task.priority,
+          dueAt: dateOffset(dueIn),
+          completedAt: null,
+          assignedToUserId: userId,
+          relatedToType: task.relatedToType,
+          relatedToId: task.relatedToId,
+          createdByUserId: userId,
+        }]),
       });
 
       const ruleData = [
@@ -521,7 +541,7 @@ export class DemoDataService {
           organizationId,
           ruleId: automationIds[index === 0 ? 0 : 1]!,
           leadId: leadIds[index]!,
-          activityId: activityIds[index]!,
+          taskId: activityIds[[1, 4, 7][index]!]!,
           ranAt: new Date(now.getTime() - (index + 1) * 60 * 60 * 1000),
         })),
       });
@@ -555,7 +575,9 @@ export class DemoDataService {
           id: ids(organizationId, demoNotificationKeys)[index]!,
           organizationId,
           recipientUserId: userId,
-          activityId: activityIds[notification.activity]!,
+          ...(notification.activity === 4
+            ? { taskId: activityIds[notification.activity]! }
+            : { activityId: activityIds[notification.activity]! }),
           resourceId: dealIds[0]!,
           type: "ACTIVITY_ASSIGNED" as const,
           title: notification.title,
@@ -657,6 +679,7 @@ export class DemoDataService {
       await tx.leadConversion.deleteMany({ where: { organizationId } });
       await tx.automationRun.deleteMany({ where: { organizationId } });
       await tx.notification.deleteMany({ where: { organizationId } });
+      await tx.task.deleteMany({ where: { organizationId } });
       await tx.activity.deleteMany({ where: { organizationId } });
       await tx.deal.deleteMany({ where: { organizationId } });
       await tx.lead.deleteMany({ where: { organizationId } });
@@ -717,6 +740,7 @@ export class DemoDataService {
       await tx.auditLog.deleteMany({ where: { organizationId, id: { in: ids(organizationId, demoAuditKeys) } } });
       await tx.emailMessage.deleteMany({ where: { organizationId, id: { in: ids(organizationId, demoEmailKeys) } } });
       await tx.automationRun.deleteMany({ where: { organizationId, id: { in: ids(organizationId, demoRunKeys) } } });
+      await tx.task.deleteMany({ where: { organizationId, id: { in: activityIds } } });
       await tx.activity.deleteMany({ where: { organizationId, id: { in: activityIds } } });
       await tx.deal.deleteMany({ where: { organizationId, id: { in: dealIds } } });
       await tx.lead.deleteMany({ where: { organizationId, id: { in: leadIds } } });

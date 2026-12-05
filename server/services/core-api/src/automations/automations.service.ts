@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client.js";
+import { ensureTaskStages } from "../tasks/task-stages.js";
 
 type LeadEvent = {
   organizationId: string;
@@ -14,7 +15,7 @@ type LeadEvent = {
 @Injectable()
 export class AutomationsService {
   async runForLead(tx: Prisma.TransactionClient, event: LeadEvent) {
-    const generatedActivityIds: string[] = [];
+    const generatedTaskIds: string[] = [];
     const trigger = event.event === "lead_created" ? "LEAD_CREATED" : "LEAD_STATUS_CHANGED";
     const rules = await tx.automationRule.findMany({
       where: { organizationId: event.organizationId, trigger, enabled: true, archivedAt: null },
@@ -22,7 +23,7 @@ export class AutomationsService {
     const matchingRules = rules.filter((rule) =>
       rule.trigger !== "LEAD_STATUS_CHANGED" || rule.triggerStatus?.toLowerCase() === event.status.toLowerCase(),
     );
-    if (matchingRules.length === 0) return generatedActivityIds;
+    if (matchingRules.length === 0) return generatedTaskIds;
 
     const previousRuns = await tx.automationRun.findMany({
       where: {
@@ -39,11 +40,14 @@ export class AutomationsService {
 
       const dueAt = new Date();
       dueAt.setUTCDate(dueAt.getUTCDate() + rule.dueInDays);
-      const activity = await tx.activity.create({
+      const stage = (await ensureTaskStages(tx, event.organizationId)).find(({ status }) => status === "OPEN");
+      if (!stage) throw new Error(`No active To do task stage exists for organization ${event.organizationId}`);
+      const title = rule.activityTitle.replaceAll("{{leadName}}", event.leadName).slice(0, 160);
+      const task = await tx.task.create({
         data: {
           organizationId: event.organizationId,
-          type: "TASK",
-          title: rule.activityTitle.replaceAll("{{leadName}}", event.leadName).slice(0, 160),
+          stageId: stage.id,
+          title,
           status: "OPEN",
           priority: rule.activityPriority,
           dueAt,
@@ -54,17 +58,20 @@ export class AutomationsService {
         },
         select: { id: true },
       });
-      generatedActivityIds.push(activity.id);
+      generatedTaskIds.push(task.id);
+      await tx.taskHistory.create({
+        data: { organizationId: event.organizationId, taskId: task.id, actorUserId: event.actorUserId, action: "created", toValue: "open" },
+      });
 
       if (event.leadOwnerUserId !== event.actorUserId) {
         await tx.notification.create({
           data: {
             organizationId: event.organizationId,
             recipientUserId: event.leadOwnerUserId,
-            activityId: activity.id,
+            taskId: task.id,
             type: "ACTIVITY_ASSIGNED",
-            title: "Activity assigned to you",
-            body: rule.activityTitle.replaceAll("{{leadName}}", event.leadName).slice(0, 160),
+            title: "Task assigned to you",
+            body: title,
           },
         });
       }
@@ -74,10 +81,10 @@ export class AutomationsService {
           organizationId: event.organizationId,
           ruleId: rule.id,
           leadId: event.leadId,
-          activityId: activity.id,
+          taskId: task.id,
         },
       });
     }
-    return generatedActivityIds;
+    return generatedTaskIds;
   }
 }

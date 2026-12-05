@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   apiErrorMessage,
@@ -12,7 +12,7 @@ import { useWorkspaceAutoRefresh } from "../components/WorkspaceAutoRefresh";
 import NightingaleChart from "../components/NightingaleChart";
 import type { DistributionDatum } from "../components/chart-types";
 
-type ActivityType = "task" | "call" | "meeting" | "note" | "email";
+type ActivityType = "call" | "meeting" | "note" | "email";
 type ActivityStatus = "open" | "in_progress" | "completed" | "cancelled";
 type Priority = "low" | "normal" | "high";
 
@@ -36,7 +36,7 @@ type WorkItem = {
   updatedAt: string;
 };
 
-const activityTypes: ActivityType[] = ["task", "call", "meeting", "note", "email"];
+const activityTypes: ActivityType[] = ["call", "meeting", "note", "email"];
 const statuses: ActivityStatus[] = ["open", "in_progress", "completed", "cancelled"];
 const priorities: Priority[] = ["low", "normal", "high"];
 const relatedTypes: RelatedRecordType[] = ["lead", "contact", "company", "deal"];
@@ -156,6 +156,10 @@ function AssigneeField({ members, selectedId }: { members: readonly MemberOption
 }
 
 export default function Home() {
+  return <ActivitiesManager />;
+}
+
+function ActivitiesManager() {
   const [items, setItems] = useState<WorkItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<ActivityStatus | "all">("all");
   const [typeFilter, setTypeFilter] = useState<ActivityType | "all">("all");
@@ -187,6 +191,7 @@ export default function Home() {
   const [createRelatedOptionsError, setCreateRelatedOptionsError] = useState("");
   const [members, setMembers] = useState<MemberOption[]>([]);
   const [organizationRole, setOrganizationRole] = useState("");
+  const [workspacePermissions, setWorkspacePermissions] = useState<string[] | null>(null);
   const [memberOptionsError, setMemberOptionsError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkAssignee, setBulkAssignee] = useState("");
@@ -195,9 +200,18 @@ export default function Home() {
   const visibleItems = items;
   const relatedRecords = relatedOptions;
   const today = new Date().toISOString().slice(0, 10);
-  const canWrite = organizationRole !== "" && organizationRole !== "read_only";
-  const canArchive = ["owner", "admin", "sales_manager"].includes(organizationRole);
-  const canAssign = canArchive && members.length > 0;
+  const canCreate = workspacePermissions
+    ? workspacePermissions.includes("activities.create")
+    : organizationRole !== "" && organizationRole !== "read_only";
+  const canUpdate = workspacePermissions
+    ? workspacePermissions.includes("activities.update")
+    : organizationRole !== "" && organizationRole !== "read_only";
+  const canArchive = workspacePermissions
+    ? workspacePermissions.includes("activities.archive")
+    : ["owner", "admin", "sales_manager"].includes(organizationRole);
+  const canAssign = (workspacePermissions
+    ? workspacePermissions.includes("activities.assign")
+    : ["owner", "admin", "sales_manager"].includes(organizationRole)) && members.length > 0;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -218,11 +232,19 @@ export default function Home() {
             if (typeof parsed.id === "string") organizationId = parsed.id;
           } catch { /* Invalid cached organization data is ignored. */ }
         }
-        const organization = (mePayload.organizations as { id?: unknown; role?: unknown }[]).find((item) => item.id === organizationId)
-          ?? (mePayload.organizations as { id?: unknown; role?: unknown }[])[0];
+        const organizations = mePayload.organizations as { id?: unknown; role?: unknown; permissions?: unknown }[];
+        const organization = organizations.find((item) => item.id === organizationId) ?? organizations[0];
         if (!organization || typeof organization.role !== "string") return;
         if (!cancelled) setOrganizationRole(organization.role);
-        if (!["owner", "admin", "sales_manager"].includes(organization.role)) return;
+        const permissions = Array.isArray(organization.permissions)
+          && organization.permissions.every((permission): permission is string => typeof permission === "string")
+          ? organization.permissions
+          : null;
+        if (!cancelled) setWorkspacePermissions(permissions);
+        const canViewAssignees = permissions
+          ? permissions.includes("activities.assign")
+          : ["owner", "admin", "sales_manager"].includes(organization.role);
+        if (!canViewAssignees) return;
         const membersResponse = await crmApiFetch("/organizations/assignees", { signal: controller.signal });
         const membersPayload: unknown = await membersResponse.json();
         if (!membersResponse.ok) throw new Error(apiErrorMessage(membersPayload));
@@ -369,7 +391,6 @@ export default function Home() {
   ).length;
   const completedCount = items.filter((item) => item.status === "completed").length;
   const activityTypeColors: Record<ActivityType, string> = {
-    task: "#7657D8",
     call: "#3277D5",
     meeting: "#24936F",
     note: "#D19A2B",
@@ -508,14 +529,14 @@ export default function Home() {
 
   return (
     <div className="activities-screen">
-      <div className="page-wrap" id="tasks">
+      <div className="page-wrap" id="activities">
           <section className="page-heading">
             <div>
               <div className="eyebrow">YOUR WORK, AT A GLANCE</div>
-              <h1>Activities &amp; Tasks</h1>
-              <p>Keep track of follow-ups and stay on top of every relationship.</p>
+              <h1>Activities</h1>
+              <p>Log calls, meetings, notes, and emails for every relationship.</p>
             </div>
-            {canWrite && <button
+            {canCreate && <button
               className="primary-button"
               type="button"
               onClick={() => {
@@ -527,11 +548,11 @@ export default function Home() {
               }}
             >
               <Icon name="plus" size={17} />
-              Create new
+              Create activity
             </button>}
           </section>
 
-          <section className="stats-grid" aria-label="Task summary">
+          <section className="stats-grid" aria-label="Activity summary">
             <article className="stat-card">
               <div className="stat-icon violet"><Icon name="check" /></div>
               <div className="stat-copy">
@@ -570,7 +591,7 @@ export default function Home() {
             <div className="panel-heading">
               <div>
                 <h2>All activities</h2>
-                <p>Tasks, calls, meetings, notes, and emails in one place.</p>
+                <p>Review your calls, meetings, notes, and emails.</p>
               </div>
               <label className="search-field">
                 <Icon name="search" size={17} />
@@ -641,7 +662,7 @@ export default function Home() {
                   >
                     <option value="all">All assignees</option>
                     <option value="me">My activities</option>
-                    {canArchive && <option value="unassigned">Unassigned</option>}
+                    {canAssign && <option value="unassigned">Unassigned</option>}
                     {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
                   </select>
                 </label>
@@ -701,7 +722,7 @@ export default function Home() {
               </button>
             </div>
 
-            {canWrite && <div className="activity-bulk-toolbar">
+            {canUpdate && <div className="activity-bulk-toolbar">
               <label><input type="checkbox" checked={visibleItems.length > 0 && visibleItems.every((item) => selectedIds.includes(item.id))} onChange={() => setSelectedIds((current) => visibleItems.length > 0 && visibleItems.every((item) => current.includes(item.id)) ? current.filter((id) => !visibleItems.some((item) => item.id === id)) : [...new Set([...current, ...visibleItems.map((item) => item.id)])])} /> Select page</label>
               <span>{selectedIds.length} selected</span>
               <button type="button" disabled={!selectedIds.length || bulkSaving} onClick={() => void bulkUpdate({ status: "completed" })}>Complete</button>
@@ -720,7 +741,7 @@ export default function Home() {
                   <div className="empty-icon"><Icon name="search" size={22} /></div>
                   <strong>{error ? "Activities could not be loaded" : "No activities found"}</strong>
                   <span>{error ? "Check your connection and try again." : "Try a different search or create a new item."}</span>
-                  <button type="button" onClick={() => {
+                  {(error || canCreate) && <button type="button" onClick={() => {
                     if (error) setRefresh((value) => value + 1);
                     else {
                       setFormError("");
@@ -728,19 +749,20 @@ export default function Home() {
                     }
                   }}>
                     {error ? "Retry" : "Create an activity"}
-                  </button>
+                  </button>}
                 </div>
               ) : (
                 visibleItems.map((item) => (
-                  <article className={`work-item${item.status === "completed" ? " is-complete" : ""}`} key={item.id}>
-                    {canWrite && <button
+                  <Fragment key={item.id}>
+                  <article className={`work-item${item.status === "completed" ? " is-complete" : ""}`}>
+                    {canUpdate && <button
                       className={`completion-check${item.status === "completed" ? " checked" : ""}`}
                       type="button"
                       onClick={() => void setItemStatus(
                         item,
                         item.status === "completed" ? "open" : "completed",
                       )}
-                      disabled={item.status === "cancelled" || !canWrite}
+                      disabled={item.status === "cancelled"}
                       aria-label={item.status === "completed" ? `Mark ${item.title} as open` : `Complete ${item.title}`}
                       aria-pressed={item.status === "completed"}
                     >
@@ -771,9 +793,9 @@ export default function Home() {
                       </span>
                       <span>{item.assignedToName ?? "Unassigned"}</span>
                     </div>
-                    {(canWrite || canArchive) && <div className="activity-row-actions">
-                      {canWrite && <input className="activity-select-checkbox" type="checkbox" aria-label={`Select ${item.title}`} checked={selectedIds.includes(item.id)} onChange={() => setSelectedIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])} />}
-                      {canWrite && <button className="activity-archive" type="button" aria-label={`Edit ${item.title}`} onClick={() => {
+                    {(canUpdate || canArchive) && <div className="activity-row-actions">
+                      {canUpdate && <input className="activity-select-checkbox" type="checkbox" aria-label={`Select ${item.title}`} checked={selectedIds.includes(item.id)} onChange={() => setSelectedIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])} />}
+                      {canUpdate && <button className="activity-archive" type="button" aria-label={`Edit ${item.title}`} onClick={() => {
                         setEditingItem(item);
                         setCreateRelatedType((item.relatedToType as RelatedRecordType | null) ?? "");
                         setCreateRelatedId(item.relatedToId ?? "");
@@ -783,6 +805,7 @@ export default function Home() {
                       {canArchive && <button className="activity-archive" type="button" aria-label={`Archive ${item.title}`} onClick={() => void archiveItem(item)}>Archive</button>}
                     </div>}
                   </article>
+                  </Fragment>
                 ))
               )}
             </div>
@@ -845,8 +868,8 @@ export default function Home() {
           >
             <div className="modal-heading">
               <div>
-                <span className="eyebrow">ACTIVITIES &amp; TASKS</span>
-                <h2 id="create-heading">{editingItem ? "Edit activity" : "Create a new item"}</h2>
+                <span className="eyebrow">ACTIVITIES</span>
+                <h2 id="create-heading">{editingItem ? "Edit activity" : "Create activity"}</h2>
               </div>
               <button
                 className="modal-close"
@@ -861,7 +884,7 @@ export default function Home() {
               {formError && <p className="form-error" role="alert">{formError}</p>}
               <label className="form-field">
                 <span>Title <b>*</b></span>
-                    <input name="title" type="text" placeholder="What needs to get done?" defaultValue={editingItem?.title ?? ""} required autoFocus />
+                <input name="title" type="text" placeholder="Describe this activity" defaultValue={editingItem?.title ?? ""} required autoFocus />
               </label>
               <label className="form-field">
                 <span>Description</span>
@@ -870,7 +893,7 @@ export default function Home() {
               <div className="form-row">
                 <label className="form-field">
                   <span>Type</span>
-                  <select name="type" defaultValue={editingItem?.type ?? "task"}>
+                  <select name="type" defaultValue={editingItem?.type ?? "call"}>
                     {activityTypes.map((type) => (
                       <option key={type} value={type}>{formatLabel(type)}</option>
                     ))}
@@ -946,7 +969,7 @@ export default function Home() {
                 </button>
                 <button className="primary-button" type="submit" disabled={saving}>
                   <Icon name="plus" size={16} />
-                  {saving ? "Saving…" : editingItem ? "Save changes" : "Create item"}
+                  {saving ? "Saving…" : editingItem ? "Save changes" : "Create activity"}
                 </button>
               </div>
             </form>

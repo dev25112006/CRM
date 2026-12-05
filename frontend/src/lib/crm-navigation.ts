@@ -7,6 +7,7 @@ export const crmNavigation = [
   { label: 'Vendors', href: '/vendors', icon: 'vendors' },
   { label: 'Billing & Invoicing', href: '/billing-invoicing', icon: 'billing' },
   { label: 'Activities', href: '/activities', icon: 'calendar' },
+  { label: 'Tasks', href: '/tasks', icon: 'check' },
   { label: 'Automation', href: '/automation', icon: 'sparkles' },
   { label: 'Email', href: '/email', icon: 'bell' },
   { label: 'Reports', href: '/reports', icon: 'chart' },
@@ -20,7 +21,8 @@ export function navigationForModules<T extends { label: string; href: string }>(
   navigation: readonly T[],
   enabledModules: string[] | null | undefined,
 ) {
-  return navigation.filter(({ label, href }) =>
-    label === 'Overview' || (enabledModules !== null && enabledModules !== undefined && enabledModules.includes(href.slice(1))),
-  );
+  return navigation.filter(({ label, href }) => {
+    const requiredModule = href.slice(1);
+    return label === 'Overview' || (enabledModules !== null && enabledModules !== undefined && enabledModules.includes(requiredModule));
+  });
 }

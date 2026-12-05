@@ -55,7 +55,7 @@ describe("PgNotificationRepository", () => {
       query: async (sql: string, params: unknown[]) => {
         queries.push({ sql, params });
         if (sql.includes("count(*)")) return { rows: [{ unread: 3 }], rowCount: 1 };
-        if (sql.startsWith("SELECT id")) return { rows: [{ id: "n1", type: "activity_assigned", title: "t", body: "b", activity_id: null, resource_id: null, read_at: null, created_at: new Date("2026-10-30T12:00:00Z") }], rowCount: 1 };
+        if (sql.startsWith("SELECT id")) return { rows: [{ id: "n1", type: "activity_assigned", title: "t", body: "b", activity_id: null, task_id: "task-1", resource_id: null, read_at: null, created_at: new Date("2026-10-30T12:00:00Z") }], rowCount: 1 };
         return { rows: [], rowCount: 0 };
       },
     };
@@ -65,6 +65,7 @@ describe("PgNotificationRepository", () => {
     const page = await repository.listForRecipient(recipient, 10);
     assert.equal(page.unreadCount, 3);
     assert.equal(page.notifications[0]?.createdAt, "2026-10-30T12:00:00.000Z");
+    assert.equal(page.notifications[0]?.taskId, "task-1");
     assert.equal(await repository.markRead(recipient, "n9"), false);
     assert.equal(await repository.markAllRead(recipient), 0);
 

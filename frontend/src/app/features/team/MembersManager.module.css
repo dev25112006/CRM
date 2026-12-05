@@ -79,3 +79,97 @@
   .moduleAccessActions { flex-direction: column-reverse; }
   .moduleAccessActions > button { width: 100%; }
 }
+
+:global(html[data-color-mode="dark"]) .manager {
+  color-scheme: dark;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .heading h1,
+:global(html[data-color-mode="dark"]) .panelHeading h2,
+:global(html[data-color-mode="dark"]) .table td strong,
+:global(html[data-color-mode="dark"]) .invitationList li strong,
+:global(html[data-color-mode="dark"]) .joinCode,
+:global(html[data-color-mode="dark"]) .moduleAccessEditor > div:first-child strong {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .panel {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading,
+:global(html[data-color-mode="dark"]) .table th,
+:global(html[data-color-mode="dark"]) .table th,
+:global(html[data-color-mode="dark"]) .table td,
+:global(html[data-color-mode="dark"]) .invitationList li,
+:global(html[data-color-mode="dark"]) .moduleAccessEditor {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading p,
+:global(html[data-color-mode="dark"]) .table td,
+:global(html[data-color-mode="dark"]) .inviteForm label,
+:global(html[data-color-mode="dark"]) .invitationList li span,
+:global(html[data-color-mode="dark"]) .empty,
+:global(html[data-color-mode="dark"]) .csvImport > p,
+:global(html[data-color-mode="dark"]) .csvFilename,
+:global(html[data-color-mode="dark"]) .csvPreview > strong,
+:global(html[data-color-mode="dark"]) .moduleAccessEditor > div:first-child p,
+:global(html[data-color-mode="dark"]) .moduleAccessChoices label {
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .table th {
+  background: #1b1e26;
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .table select,
+:global(html[data-color-mode="dark"]) .inviteForm select,
+:global(html[data-color-mode="dark"]) .inviteForm input,
+:global(html[data-color-mode="dark"]) .csvImport .csvActions > label input,
+:global(html[data-color-mode="dark"]) .csvImport .csvActions > label select {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .roleBadge,
+:global(html[data-color-mode="dark"]) .moduleAccessButton,
+:global(html[data-color-mode="dark"]) .csvImport code {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+:global(html[data-color-mode="dark"]) .moduleAccessButton:hover {
+  background: #30294a;
+}
+
+:global(html[data-color-mode="dark"]) .verified {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+:global(html[data-color-mode="dark"]) .pending {
+  background: #352c1e;
+  color: #e8c48a;
+}
+
+:global(html[data-color-mode="dark"]) .actions button,
+:global(html[data-color-mode="dark"]) .invitationList button {
+  color: #a7d6bc;
+}
+
+:global(html[data-color-mode="dark"]) .error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+:global(html[data-color-mode="dark"]) .notice {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}

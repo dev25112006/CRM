@@ -317,3 +317,61 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+:global(html[data-color-mode="dark"]) .feature {
+  --surface: #14161c;
+  --paper: #1b1e26;
+  --line: #292d38;
+  --green-pale: #252a35;
+  --crm-ink: #e8ebf3;
+  --crm-muted: #a4aec0;
+  --green-dark: color-mix(in srgb, var(--green) 58%, white);
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .clearWorkspace {
+  border-color: #51343a;
+  background: #281c22;
+}
+
+:global(html[data-color-mode="dark"]) .workspacePulse {
+  border-color: #343944;
+  background: radial-gradient(circle at 94% 4%, color-mix(in srgb, var(--green) 15%, transparent), transparent 34%), linear-gradient(115deg, #14161c, #1b1e26);
+}
+
+:global(html[data-color-mode="dark"]) .pulseStats > div {
+  border-color: #343944;
+  background: rgb(20 22 28 / 78%);
+}
+
+:global(html[data-color-mode="dark"]) .saveState {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+:global(html[data-color-mode="dark"]) .saveStateDirty {
+  border-color: #594829;
+  background: #302819;
+  color: #e8c48a;
+}
+
+:global(html[data-color-mode="dark"]) .workspaceMark {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+:global(html[data-color-mode="dark"]) .field input:disabled,
+:global(html[data-color-mode="dark"]) .field select:disabled {
+  background: #1b1e26;
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .themeLockOverlay {
+  background: rgb(10 12 16 / 72%);
+}
+
+:global(html[data-color-mode="dark"]) .themeError {
+  color: #f0b5b5;
+}

@@ -229,3 +229,68 @@
   .footer { align-items: flex-start; flex-direction: column; padding: 12px; }
   .tableScroll { max-width: 100%; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 }
+
+:global(html[data-color-mode="dark"]) .feature {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .panel {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading,
+:global(html[data-color-mode="dark"]) .filters,
+:global(html[data-color-mode="dark"]) .tableScroll td,
+:global(html[data-color-mode="dark"]) .footer {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading h2 {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading p,
+:global(html[data-color-mode="dark"]) .filters label,
+:global(html[data-color-mode="dark"]) .tableScroll th,
+:global(html[data-color-mode="dark"]) .tableScroll td,
+:global(html[data-color-mode="dark"]) .footer,
+:global(html[data-color-mode="dark"]) .recordId,
+:global(html[data-color-mode="dark"]) .empty {
+  color: #a4aec0 !important;
+}
+
+:global(html[data-color-mode="dark"]) .filters {
+  background: #1b1e26;
+}
+
+:global(html[data-color-mode="dark"]) .filters input,
+:global(html[data-color-mode="dark"]) .filters select,
+:global(html[data-color-mode="dark"]) .footer button {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .tableScroll th {
+  background: #1b1e26;
+}
+
+:global(html[data-color-mode="dark"]) .actor {
+  color: #e8ebf3 !important;
+}
+
+:global(html[data-color-mode="dark"]) .create {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+:global(html[data-color-mode="dark"]) .update {
+  background: #1a2b3a;
+  color: #a8c9e8;
+}
+
+:global(html[data-color-mode="dark"]) .archive {
+  background: #35231e;
+  color: #efb59e;
+}

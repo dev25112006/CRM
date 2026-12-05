@@ -2,16 +2,23 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { ActivitiesController } from "../src/activities/activities.controller.js";
+import type { HttpRequest } from "../src/common/http.types.js";
 
 const userId = "11111111-1111-4111-8111-111111111111";
 const otherUserId = "22222222-2222-4222-8222-222222222222";
 const organizationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const recordId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-const request = (role: "owner" | "admin" | "sales_manager" | "sales_rep" | "read_only" = "owner") => ({
+const request = (
+  role: "owner" | "admin" | "sales_manager" | "sales_rep" | "read_only" = "owner",
+  enabledModules?: string[],
+  workspacePermissions?: HttpRequest["workspacePermissions"],
+) => ({
   userId,
   orgId: organizationId,
   organizationRole: role,
+  ...(enabledModules ? { enabledModules } : {}),
+  ...(workspacePermissions ? { workspacePermissions } : {}),
   headers: {},
   params: {},
   path: "/api/v1/activities",
@@ -20,7 +27,8 @@ const request = (role: "owner" | "admin" | "sales_manager" | "sales_rep" | "read
 const activity = (overrides: Record<string, unknown> = {}) => ({
   id: recordId,
   organizationId,
-  type: "TASK",
+  type: "CALL",
+  category: null,
   title: "Follow up",
   description: null,
   status: "OPEN",
@@ -51,7 +59,7 @@ describe("ActivitiesController", () => {
     const result = await controller.list(
       request(),
       "follow",
-      "task",
+      "meeting",
       "open",
       "high",
       undefined,
@@ -61,10 +69,17 @@ describe("ActivitiesController", () => {
       "10",
       "dueAt",
       "desc",
+      "2026-10-25T00:00:00.000Z",
+      "2026-10-30T00:00:00.000Z",
+      "demo",
     );
 
     assert.equal(where?.organizationId, organizationId);
     assert.equal(where?.archivedAt, null);
+    assert.equal(where?.category, "DEMO");
+    const dueAt = where?.dueAt as { gte: Date; lte: Date };
+    assert.equal(dueAt.gte.toISOString(), "2026-10-25T00:00:00.000Z");
+    assert.equal(dueAt.lte.toISOString(), "2026-10-30T00:00:00.000Z");
     assert.deepEqual(where?.OR, [
       { title: { contains: "follow", mode: "insensitive" } },
       { description: { contains: "follow", mode: "insensitive" } },
@@ -72,6 +87,44 @@ describe("ActivitiesController", () => {
     assert.equal(result.meta.page, 2);
     assert.equal(result.meta.pageSize, 10);
     assert.equal(result.meta.total, 0);
+  });
+
+  it("requires Activities access and excludes legacy task rows from the activity list", async () => {
+    let activitiesWhere: Record<string, unknown> | undefined;
+    const controller = new ActivitiesController({
+      activity: {
+        count: async ({ where }: { where: Record<string, unknown> }) => { activitiesWhere = where; return 0; },
+        findMany: async ({ where }: { where: Record<string, unknown> }) => { activitiesWhere = where; return []; },
+      },
+    } as never);
+
+    await assert.rejects(controller.list(request("owner", ["tasks"])), ForbiddenException);
+
+    await controller.list(request("owner", ["activities"]));
+    assert.deepEqual(activitiesWhere?.type, { not: "TASK" });
+  });
+
+  it("does not expose legacy task records through the Activities API", async () => {
+    const controller = new ActivitiesController({
+      activity: { findFirst: async () => activity({ type: "TASK" }) },
+    } as never);
+
+    await assert.rejects(controller.get(request("owner", ["activities"]), recordId), NotFoundException);
+  });
+
+  it("hides field-work meetings from members without field-work view permission", async () => {
+    let where: Record<string, unknown> | undefined;
+    const controller = new ActivitiesController({
+      activity: {
+        count: async ({ where: value }: { where: Record<string, unknown> }) => { where = value; return 0; },
+        findMany: async ({ where: value }: { where: Record<string, unknown> }) => { where = value; return []; },
+      },
+    } as never);
+
+    await controller.list(request("sales_rep", ["tasks", "activities"], ["tasks.view", "activities.view"]));
+
+    assert.deepEqual(where?.type, { not: "TASK" });
+    assert.ok(Array.isArray(where?.AND));
   });
 
   it("limits sales representative reads to assigned activities", async () => {
@@ -95,7 +148,7 @@ describe("ActivitiesController", () => {
   });
 
   it("rejects a representative filter that attempts to select another assignee", async () => {
-    const controller = new ActivitiesController({ activity: {} } as never);
+    const controller = new ActivitiesController({ activity: { findFirst: async () => activity() } } as never);
     await assert.rejects(
       controller.list(request("sales_rep"), undefined, undefined, undefined, undefined, otherUserId),
       ForbiddenException,
@@ -153,7 +206,7 @@ describe("ActivitiesController", () => {
     const controller = new ActivitiesController(prisma as never);
     await assert.rejects(
       controller.create(request(), {
-        type: "task",
+        type: "call",
         title: "Follow up",
         relatedToType: "lead",
         relatedToId: recordId,
@@ -167,10 +220,11 @@ describe("ActivitiesController", () => {
     let calls = 0;
     const prisma = {
       $transaction: async (operation: (tx: unknown) => Promise<unknown>) => operation(prisma),
+      activityHistory: { createMany: async () => ({ count: 1 }) },
       activity: {
         findFirst: async () => {
           calls += 1;
-          return calls === 1 ? { completedAt: null } : activity({
+          return calls === 1 ? activity({ completedAt: null, status: "OPEN" }) : activity({
             status: "COMPLETED",
             completedAt: patch?.completedAt,
           });
@@ -194,6 +248,7 @@ describe("ActivitiesController", () => {
     const prisma = {
       $transaction: async (operation: (tx: unknown) => Promise<unknown>) => operation(prisma),
       notification: { create: async (args: { data: Record<string, unknown> }) => { notification = args.data; return args.data; } },
+      activityHistory: { createMany: async () => ({ count: 1 }) },
       activity: {
         findFirst: async () => activity({
           createdByUserId: otherUserId,
@@ -215,9 +270,23 @@ describe("ActivitiesController", () => {
   });
 
   it("prevents representatives from changing activity assignments", async () => {
-    const controller = new ActivitiesController({ activity: {} } as never);
+    const controller = new ActivitiesController({ activity: { findFirst: async () => activity() } } as never);
     await assert.rejects(
       controller.update(request("sales_rep"), recordId, { assignedToUserId: otherUserId }),
+      ForbiddenException,
+    );
+  });
+
+  it("requires task assignment permission when reassigning a field-work meeting", async () => {
+    const controller = new ActivitiesController({
+      activity: { findFirst: async () => activity({ type: "MEETING", category: "DEMO" }) },
+    } as never);
+    await assert.rejects(
+      controller.update(
+        request("sales_rep", ["tasks"], ["field_work.update", "activities.assign"]),
+        recordId,
+        { assignedToUserId: otherUserId },
+      ),
       ForbiddenException,
     );
   });
@@ -226,6 +295,7 @@ describe("ActivitiesController", () => {
     let args: { where: Record<string, unknown>; data: Record<string, unknown> } | undefined;
     const prisma = {
       activity: {
+        findFirst: async () => activity(),
         updateMany: async (value: typeof args) => {
           args = value;
           return { count: 1 };
@@ -266,9 +336,9 @@ describe("ActivitiesController", () => {
     let updateCalled = false;
     const controller = new ActivitiesController({ $transaction: async (operation: (tx: unknown) => Promise<unknown>) => operation({
       activity: {
-        count: async ({ where }: { where: Record<string, unknown> }) => {
+        findMany: async ({ where }: { where: Record<string, unknown> }) => {
           assert.equal(where.organizationId, organizationId);
-          return 0;
+          return [];
         },
         updateMany: async () => { updateCalled = true; return { count: 0 }; },
       },
@@ -280,8 +350,9 @@ describe("ActivitiesController", () => {
 
   it("returns not found for an activity outside the verified organization", async () => {
     const controller = new ActivitiesController({
-      activity: { updateMany: async () => ({ count: 0 }) },
+      activity: { findFirst: async () => null, updateMany: async () => ({ count: 0 }) },
     } as never);
     await assert.rejects(controller.archive(request(), recordId), NotFoundException);
   });
+
 });

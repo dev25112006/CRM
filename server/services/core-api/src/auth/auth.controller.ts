@@ -526,12 +526,21 @@ export class AuthController {
     if (!request.userId) throw new UnauthorizedException({ code: "unauthorized", message: "Missing authenticated user" });
     const user = await this.prisma.user.findUnique({
       where: { id: request.userId },
-      include: { memberships: { where: { status: "ACTIVE" }, include: { organization: true }, orderBy: { createdAt: "asc" } } },
+      include: { memberships: { where: { status: "ACTIVE" }, include: { organization: true, customRole: { select: { id: true, permissions: true } } }, orderBy: { createdAt: "asc" } } },
     });
     if (!user || user.status !== "ACTIVE") throw new UnauthorizedException({ code: "unauthorized", message: "Account is unavailable" });
     return {
       user: { id: user.id, email: user.email, name: user.name },
-      organizations: user.memberships.map(({ organization, role }) => ({ id: organization.id, name: organization.name, role: role.toLowerCase() })),
+      organizations: user.memberships.map(({ organization, role, customRole }) => ({
+        id: organization.id,
+        name: organization.name,
+        role: role.toLowerCase(),
+        customRoleId: customRole?.id ?? null,
+        permissions: Array.isArray(customRole?.permissions)
+          && customRole.permissions.every((permission): permission is string => typeof permission === "string")
+          ? customRole.permissions
+          : null,
+      })),
     };
   }
 

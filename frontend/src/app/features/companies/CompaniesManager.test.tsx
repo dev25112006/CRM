@@ -4,7 +4,7 @@ import { crmApiFetch } from '../../../lib/api-client';
 import CompaniesManager from './CompaniesManager';
 
 vi.mock('../../../lib/api-client', () => ({ crmApiFetch: vi.fn() }));
-vi.mock('../../components/WorkspaceModuleAccess', () => ({ useWorkspaceModuleAccess: () => ['companies', 'contacts', 'deals', 'activities'] }));
+vi.mock('../../components/WorkspaceModuleAccess', () => ({ useWorkspaceModuleAccess: () => ['companies', 'contacts', 'deals', 'activities', 'tasks'] }));
 
 afterEach(cleanup);
 

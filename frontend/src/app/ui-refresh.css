@@ -249,6 +249,22 @@ body {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-accent) 14%, transparent);
 }
 
+.app-shell :is(.search-box, .module-search) > input {
+  min-height: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.app-shell :is(.search-box, .module-search) > input:focus-visible {
+  border-color: transparent;
+  outline: 0;
+  box-shadow: none;
+}
+
 .app-shell input[type="checkbox"],
 .control-panel-page input[type="checkbox"] {
   accent-color: var(--ui-accent);
@@ -539,6 +555,252 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+html[data-color-mode="dark"] :is(
+  .auth-card h2,
+  .auth-form > label,
+  .auth-password-label label,
+  .auth-form-loading
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] :is(.auth-subtitle, .auth-switch, .auth-footnote) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .auth-password-label a,
+html[data-color-mode="dark"] .auth-switch a {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .auth-password-wrap button {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .auth-error,
+html[data-color-mode="dark"] .premium-auth-error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .auth-success,
+html[data-color-mode="dark"] .premium-auth-success {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .app-shell {
+  --green-dark: color-mix(in srgb, var(--green) 58%, white);
+  --green-pale: color-mix(in srgb, var(--green) 18%, #14161c);
+  --border-color: #292d38;
+  --card-background: #14161c;
+  --text-secondary: #a4aec0;
+  --primary-color: var(--green);
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-menu,
+  .profile-menu,
+  .notification-popover,
+  .help-popover,
+  .action-menu,
+  .global-search-results,
+  .record-dialog,
+  .leadpilot-receipt-dialog,
+  .control-panel-credentials-dialog,
+  .control-panel-module-dialog
+) {
+  border-color: #343944;
+  background: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow-raised);
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-menu-title,
+  .workspace-menu > p,
+  .profile-menu-user span,
+  .notification-popover-head span,
+  .notification-entry-copy,
+  .notification-entry-copy small,
+  .global-search-results > p,
+  .global-search-results > small,
+  .help-popover > p,
+  .record-dialog > header p,
+  .record-dialog-fields label,
+  .company-profile-overview article span,
+  .company-profile-kind,
+  .company-profile-list article small,
+  .company-profile-empty
+) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-menu > button,
+  .workspace-menu > a,
+  .profile-menu > button,
+  .profile-menu > a,
+  .global-search-results > a,
+  .action-menu > a,
+  .action-menu > button,
+  .notification-entry,
+  .help-popover > strong,
+  .record-dialog > header h2,
+  .company-profile-overview article strong,
+  .company-profile-list article strong,
+  .notification-entry-copy strong,
+  .profile-menu-user strong
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-menu > button:hover,
+  .workspace-menu > button.selected,
+  .workspace-menu > a:hover,
+  .profile-menu > button:hover,
+  .profile-menu > a:hover,
+  .global-search-results > a:hover,
+  .action-menu > a:hover,
+  .action-menu > button:hover,
+  .notification-entry:hover,
+  .help-popover > button:not(.help-close),
+  .record-dialog > header > button,
+  .company-profile-overview article,
+  .company-profile-list article
+) {
+  background: #1b1e26;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-menu,
+  .profile-menu,
+  .notification-popover-head,
+  .notification-entry,
+  .notification-popover-foot,
+  .global-search-results > small,
+  .record-dialog > header,
+  .record-dialog form > footer,
+  .company-profile-tabs,
+  .company-profile-overview article,
+  .company-profile-list article
+) {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .notification-entry,
+html[data-color-mode="dark"] .notification-popover-foot,
+html[data-color-mode="dark"] .global-search-results > a:hover,
+html[data-color-mode="dark"] .action-menu > a:hover,
+html[data-color-mode="dark"] .action-menu > button:hover,
+html[data-color-mode="dark"] .workspace-menu > button > span {
+  background: #1b1e26;
+}
+
+html[data-color-mode="dark"] .notification-entry-copy strong,
+html[data-color-mode="dark"] .notification-popover-head strong,
+html[data-color-mode="dark"] .profile-menu-user strong,
+html[data-color-mode="dark"] .help-popover > strong,
+html[data-color-mode="dark"] .record-dialog > header h2,
+html[data-color-mode="dark"] .company-profile-overview article strong,
+html[data-color-mode="dark"] .company-profile-list article strong {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .dialog-backdrop,
+html[data-color-mode="dark"] .leadpilot-receipt-backdrop {
+  background: rgb(0 0 0 / 68%);
+}
+
+html[data-color-mode="dark"] :is(
+  .record-dialog-fields input,
+  .record-dialog-fields select,
+  .record-dialog-fields textarea,
+  .settings-route input,
+  .settings-route select,
+  .settings-route textarea,
+  .leadpilot-receipt-dialog
+) {
+  border-color: #343944;
+  background-color: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .leadpilot-receipt-dialog :is(header, footer, .leadpilot-receipt-heading, .leadpilot-receipt-line) {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .leadpilot-receipt-dialog :is(
+  .leadpilot-receipt-heading h2,
+  .leadpilot-receipt-meta strong,
+  .leadpilot-receipt-line strong,
+  .leadpilot-receipt-total strong,
+  .leadpilot-receipt-reference code
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .leadpilot-receipt-reference {
+  background: #1b1e26;
+}
+
+html[data-color-mode="dark"] .control-panel-error,
+html[data-color-mode="dark"] .module-notice,
+html[data-color-mode="dark"] .settings-access-error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .control-panel-success {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .pie-bar-chart,
+  .module-chart-card,
+  .distribution-card,
+  .pipeline-panel,
+  .deal-radar-panel
+) {
+  border-color: #292d38;
+  background: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .pie-bar-chart,
+  .module-chart-card,
+  .distribution-card
+) > header {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .chart-kind-label,
+  .pipeline-visualization-heading > span,
+  .pie-bar-row > div,
+  .pipeline-bar-track
+) {
+  background: #1b1e26;
+  color: #bdc6d6;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.module-chart-legend-row, .pipeline-pie-legend-row) {
+  border-color: #292d38;
+  color: #bdc6d6;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.icon-button:hover, .workspace-auto-refresh:hover, .header-signout:hover:not(:disabled)) {
+  background: #252a35;
 }
 
 :root {
@@ -1030,4 +1292,792 @@ html[data-color-mode="dark"] .premium-auth-form select {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .company-kpis article {
+  border-color: #292d38;
+  background: #14161c;
+  box-shadow: var(--ui-shadow);
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .company-kpis article > span,
+html[data-color-mode="dark"] .app-shell .companies-feature .company-kpis article > small,
+html[data-color-mode="dark"] .app-shell .companies-feature .leads-toolbar-copy > span {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .company-kpis article > strong,
+html[data-color-mode="dark"] .app-shell .companies-feature .leads-toolbar-copy > strong {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .leads-filters > select,
+html[data-color-mode="dark"] .app-shell .companies-feature .company-bulk-bar select {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .module-search {
+  border-color: #343944;
+  background: #151c29;
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .module-search input {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .companies-feature .module-search input::placeholder {
+  color: #8d98aa;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.company-column-menu, .company-bulk-bar) {
+  border-color: #343944;
+  background: rgb(20 22 28 / 96%);
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow-raised);
+}
+
+html[data-color-mode="dark"] .app-shell .company-column-menu label,
+html[data-color-mode="dark"] .app-shell .company-bulk-bar > span {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .company-status-badge {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .company-status-badge.status-customer {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.company-status-badge.status-lost, .company-status-badge.status-inactive) {
+  background: #352126;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .app-shell .company-status-badge.status-opportunity {
+  background: #352c1e;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .app-shell .company-status-badge.status-engaged {
+  background: #1a2b3a;
+  color: #a8c9e8;
+}
+
+html[data-color-mode="dark"] .app-shell .company-record-mark {
+  border-color: #34304e;
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .company-website {
+  color: #9dcbb4;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.subscription-expiry-banner, .workspace-auto-refresh) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-expiry-banner a {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-expiry-banner.is-urgent {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.workspace-auto-refresh.is-enabled, .workspace-auto-refresh.is-enabled .workspace-auto-refresh-state) {
+  border-color: #403969;
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .workspace-auto-refresh-state {
+  background: #252a35;
+  color: #bdc6d6;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .search-box {
+  border-color: #343944;
+  background: #151c29;
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .topbar .global-search-root > .search-box {
+  border-color: #343944;
+  background: #151c29;
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .search-box input {
+  border-color: transparent;
+  background: transparent;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .search-box input::placeholder {
+  color: #8d98aa;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .global-search-results {
+  border-color: #343944;
+  background: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow-raised);
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .global-search-results > a {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .global-search-results > a:hover {
+  background: #242039;
+  color: #d7ceff;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .global-search-results > p {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .global-search-results > small {
+  border-color: #292d38;
+  color: #8d98aa;
+}
+
+html[data-color-mode="dark"] .app-shell .global-search-root .search-box kbd {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #a4aec0;
+}
+
+@media (max-width: 600px) {
+  html[data-color-mode="dark"] .app-shell .topbar .global-search-mobile-trigger {
+    border-color: #343944;
+    background: #1b1e26;
+    color: #c3cad7;
+  }
+}
+
+html[data-color-mode="dark"] .app-shell .topbar-actions .icon-button {
+  color: #bdc6d6;
+}
+
+html[data-color-mode="dark"] .app-shell .topbar .profile-button .avatar {
+  border-color: #343944;
+  background: #242039;
+  color: #c3b9ff;
+}
+
+.theme-brand-logo-dark {
+  display: none !important;
+}
+
+html[data-color-mode="dark"] .theme-brand-logo-light {
+  display: none !important;
+}
+
+html[data-color-mode="dark"] .theme-brand-logo-dark {
+  display: block !important;
+}
+
+html[data-color-mode="dark"] .app-shell.sidebar-collapsed .sidebar-brand-row .theme-brand-logo-dark {
+  display: none !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .deal-board-card,
+  .deal-card,
+  .deal-board-column,
+  .lead-follow-up-summary > button,
+  .lead-filter-panel,
+  .vendor-card,
+  .vendor-toolbar,
+  .billing-metric,
+  .billing-line-editor,
+  .billing-inline-payment,
+  .automation-card,
+  .email-compose-panel,
+  .subscription-checkout-box,
+  .workspace-renewal-plan,
+  .subscription-plan-details-dialog,
+  .subscription-plan-details-columns section,
+  .subscription-feature-center,
+  .subscription-feature-card,
+  .subscription-payment-history,
+  .subscription-payment-item,
+  .subscription-summary-panel,
+  .subscription-period-card,
+  .subscription-seat-summary article,
+  .control-panel-nav,
+  .control-panel-section-menu-list,
+  .control-panel-member-cards li,
+  .control-panel-partner-card,
+  .control-panel-switcher-grid a,
+  .control-panel-module-dialog,
+  .control-panel-credentials-dialog
+) {
+  border-color: #292d38;
+  background-color: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow);
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .subscription-checkout-box input,
+  .subscription-checkout-box select,
+  .lead-filter-panel select,
+  .vendor-toolbar > select,
+  .billing-list-filters select,
+  .billing-form-grid input,
+  .billing-form-grid select,
+  .billing-form-grid textarea,
+  .billing-line-editor input,
+  .billing-line-editor select,
+  .automation-form-grid input,
+  .automation-form-grid select,
+  .email-compose-fields input,
+  .email-compose-fields select,
+  .email-compose-fields textarea
+) {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .subscription-plan-details-dialog h2,
+  .subscription-plan-details-columns h3,
+  .subscription-feature-card strong,
+  .deal-board-card > strong,
+  .deal-card strong,
+  .billing-invoice-preview strong,
+  .billing-metric strong,
+  .vendor-card strong
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .subscription-plan-details-columns section,
+  .subscription-feature-card,
+  .subscription-payment-item,
+  .control-panel-nav,
+  .control-panel-member-cards li
+) :is(p, small, span, label) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-payment-failed {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-payment-review {
+  border-color: #594829;
+  background: #302819;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .app-shell .billing-line-editor,
+html[data-color-mode="dark"] .app-shell .billing-inline-payment {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-nav,
+  .control-panel-section-menu-list,
+  .control-panel-metrics-grid article,
+  .control-panel-member-cards li,
+  .control-panel-partner-card,
+  .control-panel-switcher-grid a,
+  .control-panel-overview-links a,
+  .control-panel-workspace-list > tbody > tr:not(.control-panel-members-row),
+  .control-panel-deal-dialog,
+  .control-panel-plan-management,
+  .control-panel-confirmation
+) {
+  border-color: #292d38;
+  background-color: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow);
+}
+
+html[data-color-mode="dark"] .subscription-page-content :is(
+  .subscription-checkout-box,
+  .workspace-renewal-plan,
+  .subscription-plan-details-dialog,
+  .subscription-plan-details-columns section,
+  .subscription-feature-center,
+  .subscription-feature-card,
+  .subscription-payment-history,
+  .subscription-payment-item,
+  .subscription-summary-panel,
+  .subscription-period-card,
+  .subscription-seat-summary article
+) {
+  border-color: #292d38;
+  background-color: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .lead-follow-up-summary > button {
+  background: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .lead-follow-up-summary > button > strong,
+html[data-color-mode="dark"] .app-shell .lead-follow-up-summary > button > b {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .lead-follow-up-summary > button > small {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .subscription-page-content :is(
+  .subscription-feature-tabs button,
+  .subscription-feature-pills span
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-expired-dialog,
+  .subscription-plan-details-dialog,
+  .lead-detail-dialog,
+  .lead-detail-heading,
+  .subscription-feature-center,
+  .subscription-feature-orbit,
+  .control-panel-confirmation,
+  .control-panel-deal-dialog
+) {
+  border-color: #292d38;
+  background: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow-raised);
+}
+
+html[data-color-mode="dark"] :is(
+  .workspace-expired-dialog,
+  .subscription-plan-details-dialog,
+  .lead-detail-dialog,
+  .control-panel-confirmation,
+  .control-panel-deal-dialog
+) :is(h1, h2, h3, strong, label) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .subscription-page-content :is(
+  .subscription-checkout-box input,
+  .subscription-checkout-box select
+) {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-plan-scope select,
+  .control-panel-filter-fields select,
+  .control-panel-filter-fields input,
+  .control-panel-audit-action-filter select,
+  .control-panel-onboarding-form input,
+  .control-panel-onboarding-form select
+) {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-partner-card > label > input,
+  .control-panel-partner-stats > div,
+  .control-panel-member-cards li,
+  .control-panel-workspace-list .control-panel-members-row > td
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] :is(
+  .lead-detail-fields input,
+  .lead-detail-fields select,
+  .lead-detail-fields textarea,
+  .lead-call-fields input,
+  .lead-call-fields select,
+  .lead-call-form > textarea,
+  .lead-field-work-form > input,
+  .lead-field-work-form > select,
+  .lead-field-work-form > textarea,
+  .lead-field-work-form .lead-transfer select,
+  .lead-field-work-form .lead-call-fields input,
+  .lead-field-work-form .lead-call-fields select,
+  .lead-conversion-form input:not([type="checkbox"]),
+  .lead-conversion-form select,
+  .control-panel-switcher-search
+) {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] :is(.lead-call-form, .lead-field-work-form) {
+  border-color: #292d38;
+  background: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .lead-detail-dialog :is(.lead-call-form, .lead-field-work-form) {
+  border-color: #292d38;
+  background: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] :is(.lead-call-form, .lead-field-work-form, .lead-call-history) :is(h3, strong) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .activities-screen {
+  --ink: #e8ebf3;
+  --muted: #a4aec0;
+  --line: #292d38;
+  --canvas: #111318;
+}
+
+html[data-color-mode="dark"] .app-shell .activities-screen .activity-task-details {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+html[data-color-mode="dark"] .app-shell .activities-screen .activity-task-details textarea {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .deal-board-card,
+  .deal-card,
+  .deal-board-column,
+  .lead-follow-up-summary > button,
+  .lead-filter-panel,
+  .vendor-card,
+  .billing-metric,
+  .billing-line-editor
+) :is(p, small, span, label) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .deal-pipeline-select select,
+  .deal-filters > select,
+  .deal-secondary-button,
+  .select-button,
+  .email-pagination button,
+  .billing-row-actions button,
+  .billing-remove-line
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .view-toggle button.active {
+  border-color: #403969;
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.vendors-heading-icon, .vendor-stat-icon, .billing-metric-icon) {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .billing-toggle {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-plan-management h1,
+  .control-panel-plan-management h2,
+  .control-panel-plan-management h3,
+  .control-panel-confirmation h2,
+  .control-panel-deal-dialog h2
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-module-editor-close,
+  .control-panel-switcher-dialog > header button
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-partner-revealed code,
+  .control-panel-credentials-dialog .control-panel-partner-revealed code
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .subscription-payu-notice {
+  border-color: #594829;
+  background: #302819;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-filter-reset {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .nav-section-label {
+  color: #98a3b8;
+}
+
+html[data-color-mode="dark"] .app-shell .nav-item:hover,
+html[data-color-mode="dark"] .app-shell .nav-item:focus-visible {
+  background: #242039;
+  color: #f0edff;
+}
+
+html[data-color-mode="dark"] .app-shell .nav-item.active,
+html[data-color-mode="dark"] .app-shell .nav-item.active:hover {
+  background: #28233f;
+  color: #d7ceff;
+}
+
+html[data-color-mode="dark"] .app-shell .nav-item:hover .module-nav-icon,
+html[data-color-mode="dark"] .app-shell .nav-item:focus-visible .module-nav-icon,
+html[data-color-mode="dark"] .app-shell .nav-item.active .module-nav-icon {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .app-shell .nav-item:focus-visible {
+  outline: 2px solid #7565cc;
+  outline-offset: 2px;
+}
+
+html[data-color-mode="dark"] .app-shell :is(.deal-board-scroll, .deal-lane) {
+  border-color: #292d38;
+  background: #101319;
+}
+
+html[data-color-mode="dark"] .app-shell .deal-lane {
+  background: #191c24;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .deal-lane > header,
+  .deal-card-meta
+) {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .app-shell .deal-lane > header :is(strong, small, b),
+html[data-color-mode="dark"] .app-shell .deal-card-meta,
+html[data-color-mode="dark"] .app-shell .deal-lane-empty {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .vendor-stat {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .vendor-row-actions button,
+  .vendor-pagination button
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .vendor-row-actions button:hover,
+  .vendor-pagination button:hover:not(:disabled)
+) {
+  border-color: #514779;
+  background: #242039;
+  color: #d7ceff;
+}
+
+html[data-color-mode="dark"] .app-shell .email-provider-notice {
+  border-color: #594829;
+  background: #302819;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .app-shell .email-provider-notice strong {
+  color: #f0d7a7;
+}
+
+html[data-color-mode="dark"] .app-shell .email-outbox-item pre {
+  border: 1px solid #292d38;
+  background: #101319;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .app-shell .email-delivery-status {
+  background: #302819;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .app-shell .email-delivery-status.status-sent {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .app-shell .email-delivery-status.status-failed {
+  background: #352126;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .app-shell .email-delivery-status.status-queued {
+  background: #1a2b3a;
+  color: #a8c9e8;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-history-empty {
+  border: 1px solid #292d38;
+  background: #1b1e26;
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-period-track {
+  background: #252a35;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-payment-history-status.is-succeeded {
+  background: #173328;
+  color: #a7e0c3 !important;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-payment-history-status.is-pending {
+  background: #352c1e;
+  color: #e8c48a !important;
+}
+
+html[data-color-mode="dark"] .app-shell .subscription-payment-history-status.is-failed {
+  background: #352126;
+  color: #f0b5b5 !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  input:not([type="checkbox"]),
+  select,
+  textarea
+) {
+  color-scheme: dark;
+  border-color: #3a4559 !important;
+  background-color: #151c29 !important;
+  color: #e8ebf3 !important;
+}
+
+html[data-color-mode="dark"] .dialog-backdrop :is(
+  input:not([type="checkbox"]),
+  select,
+  textarea
+) {
+  color-scheme: dark;
+  border-color: #3a4559 !important;
+  background-color: #151c29 !important;
+  color: #e8ebf3 !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .module-search input,
+  .search-box input,
+  .settings-route .search input
+) {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  input:not([type="checkbox"]),
+  textarea
+)::placeholder,
+html[data-color-mode="dark"] .dialog-backdrop :is(
+  input:not([type="checkbox"]),
+  textarea
+)::placeholder {
+  color: #8d98aa !important;
+  opacity: 1;
+}
+
+html[data-color-mode="dark"] .app-shell option,
+html[data-color-mode="dark"] .dialog-backdrop option {
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .app-shell .settings-route-header nav a {
+  border-color: #343944 !important;
+  background: #1b1e26 !important;
+  color: #c3b9ff !important;
+}
+
+html[data-color-mode="dark"] .app-shell .settings-route-header nav a:hover,
+html[data-color-mode="dark"] .app-shell .settings-route-header nav a[aria-current="page"] {
+  border-color: #514779 !important;
+  background: #242039 !important;
+  color: #e8ebf3 !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .subscription-summary-panel,
+  .subscription-payment-history,
+  .subscription-payment-item,
+  .subscription-seat-summary article,
+  .subscription-checkout-box,
+  .workspace-renewal-plan,
+  .subscription-period-card,
+  .subscription-plan-details-dialog,
+  .subscription-plan-details-columns section,
+  .subscription-feature-center,
+  .subscription-feature-card,
+  .settings-billing-current
+) {
+  border-color: #292d38 !important;
+  background: #14161c !important;
+  color: #e8ebf3 !important;
+}
+
+html[data-color-mode="dark"] .app-shell :is(
+  .subscription-summary-panel,
+  .subscription-payment-history,
+  .subscription-payment-item,
+  .subscription-seat-summary article,
+  .subscription-checkout-box,
+  .workspace-renewal-plan,
+  .subscription-period-card,
+  .subscription-plan-details-dialog,
+  .subscription-plan-details-columns section,
+  .subscription-feature-center,
+  .subscription-feature-card,
+  .settings-billing-current
+) :is(h1, h2, h3, strong, label, p, span, small, li) {
+  color: #e8ebf3;
 }

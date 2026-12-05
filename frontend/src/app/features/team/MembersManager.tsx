@@ -23,6 +23,7 @@ const moduleLabels: Record<string, string> = {
   companies: 'Companies',
   deals: 'Deals',
   activities: 'Activities',
+  tasks: 'Tasks',
   automation: 'Automation',
   email: 'Email',
   reports: 'Reports',

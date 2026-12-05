@@ -19,7 +19,7 @@ const event = {
 
 describe("AutomationsService", () => {
   it("creates a linked follow-up task and run record for a matching status rule", async () => {
-    let activityArgs: Record<string, unknown> | undefined;
+    let taskArgs: Record<string, unknown> | undefined;
     let runArgs: Record<string, unknown> | undefined;
     let runLookupArgs: Record<string, unknown> | undefined;
     const tx = {
@@ -45,15 +45,18 @@ describe("AutomationsService", () => {
         findMany: async (args: Record<string, unknown>) => { runLookupArgs = args; return []; },
         create: async (args: Record<string, unknown>) => { runArgs = args; return {}; },
       },
-      activity: {
-        create: async (args: Record<string, unknown>) => { activityArgs = args; return { id: "activity-id" }; },
+      taskStage: { findMany: async () => [{ id: "stage-id", status: "OPEN" }] },
+      taskHistory: { create: async () => ({}) },
+      task: {
+        create: async (args: Record<string, unknown>) => { taskArgs = args; return { id: "task-id" }; },
       },
     };
 
     await new AutomationsService().runForLead(tx as never, event);
 
-    const data = activityArgs?.data as Record<string, unknown>;
+    const data = taskArgs?.data as Record<string, unknown>;
     assert.equal(data.title, "Follow up with Olivia Rhye");
+    assert.equal(data.stageId, "stage-id");
     assert.equal(data.organizationId, organizationId);
     assert.equal(data.createdByUserId, actorUserId);
     assert.equal(data.assignedToUserId, actorUserId);
@@ -69,13 +72,13 @@ describe("AutomationsService", () => {
       organizationId,
       ruleId,
       leadId,
-      activityId: "activity-id",
+      taskId: "task-id",
     });
   });
 
   it("runs lead-created rules and records the generated task", async () => {
     let ruleQuery: Record<string, unknown> | undefined;
-    let activityCount = 0;
+    let taskCount = 0;
     let runCount = 0;
     const tx = {
       automationRule: {
@@ -95,9 +98,9 @@ describe("AutomationsService", () => {
         findMany: async () => [],
         create: async () => { runCount += 1; return {}; },
       },
-      activity: {
-        create: async () => { activityCount += 1; return { id: "activity-id" }; },
-      },
+      taskStage: { findMany: async () => [{ id: "stage-id", status: "OPEN" }] },
+      taskHistory: { create: async () => ({}) },
+      task: { create: async () => { taskCount += 1; return { id: "task-id" }; } },
     };
 
     await new AutomationsService().runForLead(tx as never, {
@@ -112,7 +115,7 @@ describe("AutomationsService", () => {
       enabled: true,
       archivedAt: null,
     });
-    assert.equal(activityCount, 1);
+    assert.equal(taskCount, 1);
     assert.equal(runCount, 1);
   });
 
@@ -120,7 +123,7 @@ describe("AutomationsService", () => {
     const secondRuleId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     let lookupCount = 0;
     let lookupArgs: Record<string, unknown> | undefined;
-    const createdActivities: string[] = [];
+    const createdTasks: string[] = [];
     const recordedRuns: string[] = [];
     const tx = {
       automationRule: {
@@ -138,10 +141,12 @@ describe("AutomationsService", () => {
         },
         create: async ({ data }: { data: { ruleId: string } }) => { recordedRuns.push(data.ruleId); return {}; },
       },
-      activity: {
+      taskStage: { findMany: async () => [{ id: "stage-id", status: "OPEN" }] },
+      taskHistory: { create: async () => ({}) },
+      task: {
         create: async () => {
-          const id = `activity-${createdActivities.length + 1}`;
-          createdActivities.push(id);
+          const id = `task-${createdTasks.length + 1}`;
+          createdTasks.push(id);
           return { id };
         },
       },
@@ -154,7 +159,7 @@ describe("AutomationsService", () => {
       where: { organizationId, leadId, ruleId: { in: [ruleId, secondRuleId] } },
       select: { ruleId: true },
     });
-    assert.deepEqual(generatedIds, ["activity-1"]);
+    assert.deepEqual(generatedIds, ["task-1"]);
     assert.deepEqual(recordedRuns, [secondRuleId]);
   });
 

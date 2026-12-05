@@ -12,6 +12,7 @@ import { CompaniesController } from "./companies/companies.controller.js";
 import { DealsController } from "./deals/deals.controller.js";
 import { PipelinesController } from "./pipelines/pipelines.controller.js";
 import { ActivitiesController } from "./activities/activities.controller.js";
+import { TasksController } from "./tasks/tasks.controller.js";
 import { AutomationsController } from "./automations/automations.controller.js";
 import { AutomationsService } from "./automations/automations.service.js";
 import { EmailsController } from "./emails/emails.controller.js";
@@ -39,7 +40,7 @@ import { PartnerAdminController, PartnerIntegrationController } from "./partners
 
 @Module({
   imports: [HealthModule, PrismaModule],
-  controllers: [AuthController, ProvisioningController, PartnerIntegrationController, PartnerAdminController, OrganizationsController, MembersController, LeadsController, ContactsController, CompaniesController, VendorsController, InvoicingController, DealsController, PipelinesController, ActivitiesController, AutomationsController, EmailsController, ReportsController, TenantContextController, AuditLogsController, SettingsController, BillingController, ControlPanelController, DashboardController, DemoDataController],
+  controllers: [AuthController, ProvisioningController, PartnerIntegrationController, PartnerAdminController, OrganizationsController, MembersController, LeadsController, ContactsController, CompaniesController, VendorsController, InvoicingController, DealsController, PipelinesController, ActivitiesController, TasksController, AutomationsController, EmailsController, ReportsController, TenantContextController, AuditLogsController, SettingsController, BillingController, ControlPanelController, DashboardController, DemoDataController],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: OrgGuard },

@@ -225,3 +225,47 @@
     width: 100%;
   }
 }
+
+:global(html[data-color-mode="dark"]) .feature {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .metric,
+:global(html[data-color-mode="dark"]) .reportPanel {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .metric strong,
+:global(html[data-color-mode="dark"]) .panelHeading h2 {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .metric > span,
+:global(html[data-color-mode="dark"]) .metric small,
+:global(html[data-color-mode="dark"]) .panelHeading > span,
+:global(html[data-color-mode="dark"]) .rowLabel,
+:global(html[data-color-mode="dark"]) .empty,
+:global(html[data-color-mode="dark"]) .timestamp,
+:global(html[data-color-mode="dark"]) .selectedReport > span {
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .panelHeading,
+:global(html[data-color-mode="dark"]) .reportPicker {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .reportPicker {
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .reportPicker select {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .track {
+  background: #252a35;
+}

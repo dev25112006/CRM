@@ -149,6 +149,7 @@ function CompanyProfile({ company, close }: { company: Company; close: () => voi
   const canViewContacts = enabledModules.includes('contacts');
   const canViewDeals = enabledModules.includes('deals');
   const canViewActivities = enabledModules.includes('activities');
+  const canViewTasks = enabledModules.includes('tasks');
   const [tab, setTab] = useState<CompanyTab>('overview');
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactSearch, setContactSearch] = useState('');
@@ -167,7 +168,7 @@ function CompanyProfile({ company, close }: { company: Company; close: () => voi
       try {
         const [companyResponse, activityRows] = await Promise.all([
           crmApiFetch(`/companies/${encodeURIComponent(company.id)}`, { signal: controller.signal }),
-          canViewActivities ? getAllData<Activity>(`/activities?relatedToType=company&relatedToId=${encodeURIComponent(company.id)}&sortBy=createdAt&sortOrder=desc`, controller.signal) : Promise.resolve([] as Activity[]),
+          canViewActivities || canViewTasks ? getAllData<Activity>(`/activities?relatedToType=company&relatedToId=${encodeURIComponent(company.id)}&sortBy=createdAt&sortOrder=desc`, controller.signal) : Promise.resolve([] as Activity[]),
         ]);
         const companyPayload = await companyResponse.json();
         if (!companyResponse.ok) throw new Error(message(companyPayload));
@@ -180,7 +181,7 @@ function CompanyProfile({ company, close }: { company: Company; close: () => voi
     }
     void load();
     return () => controller.abort();
-  }, [company.id, company.name, refresh, canViewActivities]);
+  }, [company.id, company.name, refresh, canViewActivities, canViewTasks]);
 
   useEffect(() => {
     const handleWorkspaceChange = () => close();
@@ -189,8 +190,8 @@ function CompanyProfile({ company, close }: { company: Company; close: () => voi
   }, [close]);
 
   useEffect(() => {
-    if ((tab === 'contacts' && !canViewContacts) || (tab === 'deals' && !canViewDeals) || (['activities', 'tasks', 'notes'].includes(tab) && !canViewActivities)) setTab('overview');
-  }, [tab, canViewContacts, canViewDeals, canViewActivities]);
+    if ((tab === 'contacts' && !canViewContacts) || (tab === 'deals' && !canViewDeals) || (['activities', 'notes'].includes(tab) && !canViewActivities) || (tab === 'tasks' && !canViewTasks)) setTab('overview');
+  }, [tab, canViewContacts, canViewDeals, canViewActivities, canViewTasks]);
 
   useEffect(() => {
     if (tab !== 'contacts' || contactSearch.trim().length < 2) { setLinkableContacts([]); return; }
@@ -216,7 +217,8 @@ function CompanyProfile({ company, close }: { company: Company; close: () => voi
   const tabs: Array<[CompanyTab, string]> = [['overview', 'Overview']];
   if (canViewContacts) tabs.push(['contacts', `Contacts (${contacts.length})`]);
   if (canViewDeals) tabs.push(['deals', `Deals (${deals.length})`]);
-  if (canViewActivities) tabs.push(['activities', 'Activities'], ['tasks', 'Tasks'], ['notes', 'Notes']);
+  if (canViewActivities) tabs.push(['activities', 'Activities'], ['notes', 'Notes']);
+  if (canViewTasks) tabs.push(['tasks', 'Tasks']);
   const totalDeals = deals.reduce((sum, deal) => sum + Number(deal.value || 0), 0);
   const companyActivities = activities.filter((activity) => activity.type !== 'task' && activity.type !== 'note');
   const tasks = activities.filter((activity) => activity.type === 'task');

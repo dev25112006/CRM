@@ -145,7 +145,7 @@ describe("AutomationsController", () => {
           return [{
             id: "run-id",
             leadId: "lead-id",
-            activityId: "activity-id",
+            taskId: "task-id",
             ranAt: new Date("2026-10-29T10:30:00.000Z"),
             lead: { id: "lead-id", name: "Olivia", company: "Northstar" },
           }];
@@ -157,6 +157,6 @@ describe("AutomationsController", () => {
 
     assert.deepEqual(runWhere, { ruleId, organizationId });
     assert.equal(result.data[0].leadName, "Olivia");
-    assert.equal(result.data[0].activityId, "activity-id");
+    assert.equal(result.data[0].taskId, "task-id");
   });
 });

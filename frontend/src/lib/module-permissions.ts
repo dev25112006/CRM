@@ -8,6 +8,7 @@ const availableModules = new Set([
   'billing-invoicing',
   'deals',
   'activities',
+  'tasks',
   'team',
   'automation',
   'email',

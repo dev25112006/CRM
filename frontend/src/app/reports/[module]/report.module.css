@@ -108,3 +108,39 @@
 .clearAction > p { flex-basis: 100%; }
 @media(max-width:760px) { .charts { grid-template-columns: 1fr; } }
 @media(max-width:520px) { .page { padding: 18px 14px; } .header { align-items: flex-start; flex-direction: column; } .header .back { align-self: flex-start; } .stats { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); } .treeMap { grid-template-columns: repeat(6,minmax(0,1fr)); } }
+
+:global(html[data-color-mode="dark"]) .page {
+  --surface: #14161c;
+  --paper: #1b1e26;
+  --line: #292d38;
+  --green-pale: #252a35;
+  --crm-ink: #e8ebf3;
+  --crm-muted: #a4aec0;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .stats article,
+:global(html[data-color-mode="dark"]) .chartCard {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .stats strong,
+:global(html[data-color-mode="dark"]) .barRow strong {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .chartTitle {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .clearAction {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}

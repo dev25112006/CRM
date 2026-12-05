@@ -8,6 +8,7 @@ type NotificationRow = {
   title: string;
   body: string;
   activity_id: string | null;
+  task_id: string | null;
   resource_id: string | null;
   read_at: Date | null;
   created_at: Date;
@@ -21,7 +22,7 @@ export class PgNotificationRepository implements NotificationRepository {
     const params = [recipient.organizationId, recipient.userId];
     const [rows, unread] = await Promise.all([
       this.pool.query<NotificationRow>(
-        `SELECT id, type::text AS type, title, body, activity_id, resource_id, read_at, created_at
+        `SELECT id, type::text AS type, title, body, activity_id, task_id, resource_id, read_at, created_at
            FROM notifications
           WHERE organization_id = $1 AND recipient_user_id = $2
           ORDER BY created_at DESC
@@ -74,6 +75,7 @@ function toNotification(row: NotificationRow): Notification {
     title: row.title,
     body: row.body,
     activityId: row.activity_id,
+    taskId: row.task_id ?? null,
     resourceId: row.resource_id,
     readAt: row.read_at?.toISOString() ?? null,
     createdAt: row.created_at.toISOString(),

@@ -65,6 +65,17 @@
 .roleBuilder input,.roleBuilder select { width: 100%; min-width: 0; height: 38px; border: 1px solid var(--line, #e8e6f0); border-radius: 8px; background: var(--surface, #fff); padding: 0 10px; color: var(--crm-ink, #34324b); font: inherit; font-size: 10px; }
 .roleBuilder form button { min-height: 38px; cursor: pointer; }
 .roleBuilder form button:disabled { opacity: .6; cursor: wait; }
+.roleFormActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.permissionChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; grid-column: 1 / -1; margin: 0; border: 1px solid var(--line, #e8e6f0); border-radius: 10px; padding: 12px; }
+.permissionChoices legend { padding: 0 5px; color: var(--crm-ink, #34324b); font-size: 9px; font-weight: 750; }
+.roleBuilder .permissionChoices label { display: flex; align-items: center; gap: 7px; color: var(--crm-muted, #777991); font-size: 9px; font-weight: 600; text-transform: capitalize; }
+.roleBuilder .permissionChoices input { width: 14px; height: 14px; flex: 0 0 auto; accent-color: var(--green, #6855d9); }
+.permissionNotice { grid-column: 1 / -1; border: 1px solid var(--line, #e8e6f0); border-radius: 9px; padding: 10px; }
+.roleManagement { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line, #eeeef4); padding-top: 12px; }
+.roleManagement button { min-height: 31px; border: 1px solid var(--line, #e8e6f0); border-radius: 8px; background: var(--surface, #fff); padding: 0 10px; color: var(--green-dark, #5949ba); font-size: 9px; font-weight: 700; cursor: pointer; }
+.roleManagement .roleDelete { color: #b94a52; }
+.roleManagement button:disabled { opacity: .55; cursor: wait; }
+.roleManagement span { color: var(--crm-muted, #777991); font-size: 9px; }
 .roleCard { display: grid; min-width: 0; min-height: 158px; align-content: start; gap: 12px; border: 1px solid var(--line, #e8e6f0); border-top: 3px solid var(--role-accent, #6855d9); border-radius: 13px; background: linear-gradient(155deg, var(--surface, #fff), var(--role-tint, #f8f6ff)); padding: 13px; color: inherit; text-align: left; cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease; }
 .roleCard[data-tone="plum"] { --role-accent: #934ebc; --role-tint: #faf4ff; }
 .roleCard[data-tone="violet"] { --role-accent: #6855d9; --role-tint: #f5f2ff; }
@@ -125,4 +136,111 @@
   .memberRole { grid-column: 2; }
   .memberRow > a { grid-column: 3; grid-row: 1 / span 2; }
   .panelFooter,.roleFooter { align-items: flex-start; flex-direction: column; }
+}
+
+:global(html[data-color-mode="dark"]) .page {
+  --surface: #14161c;
+  --paper: #1b1e26;
+  --line: #292d38;
+  --green-pale: #252a35;
+  --crm-ink: #e8ebf3;
+  --crm-muted: #a4aec0;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .metrics article,
+:global(html[data-color-mode="dark"]) .panel,
+:global(html[data-color-mode="dark"]) .roleBuilder,
+:global(html[data-color-mode="dark"]) .roleCard {
+  border-color: #292d38;
+  background: #14161c;
+}
+
+:global(html[data-color-mode="dark"]) .assignee,
+:global(html[data-color-mode="dark"]) .statusStages > div {
+  border-color: #343944;
+  background: #1b1e26;
+}
+
+:global(html[data-color-mode="dark"]) .assignee:has(input:checked) {
+  border-color: color-mix(in srgb, var(--green, #6855d9) 54%, #343944);
+  background: color-mix(in srgb, var(--green, #6855d9) 18%, #14161c);
+}
+
+:global(html[data-color-mode="dark"]) .roleCardTop,
+:global(html[data-color-mode="dark"]) .metrics article strong,
+:global(html[data-color-mode="dark"]) .panelHeading h3,
+:global(html[data-color-mode="dark"]) .memberToolbar h3,
+:global(html[data-color-mode="dark"]) .roleBuilder h3,
+:global(html[data-color-mode="dark"]) .statusStages strong,
+:global(html[data-color-mode="dark"]) .assignee strong,
+:global(html[data-color-mode="dark"]) .memberRow strong,
+:global(html[data-color-mode="dark"]) .emptyState > strong {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+:global(html[data-color-mode="dark"]) .notice {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+:global(html[data-color-mode="dark"]) .roleCard[data-tone="plum"],
+:global(html[data-color-mode="dark"]) .roleCard[data-tone="violet"],
+:global(html[data-color-mode="dark"]) .roleCard[data-tone="blue"],
+:global(html[data-color-mode="dark"]) .roleCard[data-tone="green"],
+:global(html[data-color-mode="dark"]) .roleCard[data-tone="slate"] {
+  background: #171a22;
+}
+
+:global(html[data-color-mode="dark"]) .roleCardTop b,
+:global(html[data-color-mode="dark"]) .avatar,
+:global(html[data-color-mode="dark"]) .stageNumber,
+:global(html[data-color-mode="dark"]) .memberRole,
+:global(html[data-color-mode="dark"]) .emptyState > span {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+:global(html[data-color-mode="dark"]) .switch > span {
+  background: #454b59;
+}
+
+:global(html[data-color-mode="dark"]) .distributionRow > div {
+  background: #252a35;
+}
+
+:global(html[data-color-mode="dark"]) .panelFooter,
+:global(html[data-color-mode="dark"]) .memberRow,
+:global(html[data-color-mode="dark"]) .roleFooter {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .roleBuilder input,
+:global(html[data-color-mode="dark"]) .roleBuilder select,
+:global(html[data-color-mode="dark"]) .search {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .permissionChoices,
+:global(html[data-color-mode="dark"]) .roleManagement {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .permissionChoices legend {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .roleManagement button {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3b9ff;
 }

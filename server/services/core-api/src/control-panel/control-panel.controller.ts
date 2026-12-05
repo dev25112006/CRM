@@ -29,7 +29,7 @@ import { TenantProvisioningService } from "../provisioning/tenant-provisioning.s
 import { AuthEmailService } from "../auth/email.service.js";
 import { billingPeriodEnd } from "../billing/billing-period.js";
 
-const MODULES = ["leads", "contacts", "companies", "deals", "activities", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"];
+const MODULES = ["leads", "contacts", "companies", "deals", "activities", "tasks", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -50,7 +50,7 @@ type PlanDraft = {
   isActive: boolean;
 };
 
-const PLAN_MODULES = ["leads", "contacts", "companies", "deals", "activities", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"];
+const PLAN_MODULES = ["leads", "contacts", "companies", "deals", "activities", "tasks", "vendors", "billing-invoicing", "team", "automation", "email", "reports", "audit-logs", "settings"];
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

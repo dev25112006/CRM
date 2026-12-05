@@ -160,6 +160,39 @@
   .leadpilot-receipt-dialog > footer .button { width: 100%; }
 }
 
+html[data-color-mode="dark"] .settings-route :is(.settings-route-header, .settings-route-header nav a) {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .settings-route-header nav a,
+html[data-color-mode="dark"] .settings-back-to-crm {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .settings-route :is(.settings-billing-heading h2, .settings-billing-current h3) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .settings-route :is(
+  .settings-billing-heading p:last-child,
+  .settings-billing-current > p,
+  .settings-payment-receipt-actions
+) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .settings-access-error {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .settings-access-state button {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3b9ff;
+}
+
 .settings-route-card ul {
   display: grid;
   gap: 8px;

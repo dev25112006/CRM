@@ -16,10 +16,11 @@ import { readWorkspacePreference, writeWorkspacePreference } from '../../lib/wor
 import { crmNavigation, navigationForModules } from '../../lib/crm-navigation';
 import { WorkspaceAutoRefreshControl } from './WorkspaceAutoRefresh';
 import { AppearanceToggle } from './AppearanceMode';
+import { ThemeBrandLogo } from './ThemeBrandLogo';
 
 const navigationGlyphs: Record<string, string> = {
   grid: '⊞', users: '♙', contact: '◎', building: '▦', briefcase: '◇',
-  vendors: '♧', billing: '$', calendar: '◷', sparkles: '✳', bell: '✉',
+  vendors: '♧', billing: '$', calendar: '◷', check: '✓', sparkles: '✳', bell: '✉',
   chart: '⌁', search: '◉', settings: '⌁', team: '♙', subscription: '$',
 };
 
@@ -77,7 +78,7 @@ export default function CrmShell({ active, children }: { active: string; childre
     <main className={`app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-brand-row">
-          <Link className="brand" href="/" aria-label="LeadPilot CRM & Sales Automation home"><img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /><img className="brand-symbol-logo" src="/brand-mark.png" alt="" /></Link>
+          <Link className="brand" href="/" aria-label="LeadPilot CRM & Sales Automation home"><ThemeBrandLogo className="brand-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /><img className="brand-symbol-logo" src="/brand-mark.png" alt="" /></Link>
           <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleSidebar}><span aria-hidden="true">{sidebarCollapsed ? '›' : '‹'}</span></button>
         </div>
         <WorkspaceSwitcher />

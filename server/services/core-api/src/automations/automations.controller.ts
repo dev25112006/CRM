@@ -110,7 +110,7 @@ export class AutomationsController {
         leadId: run.leadId,
         leadName: run.lead.name,
         leadCompany: run.lead.company,
-        activityId: run.activityId,
+        taskId: run.taskId,
         ranAt: run.ranAt.toISOString(),
       })),
     };

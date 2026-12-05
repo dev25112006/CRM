@@ -9,6 +9,7 @@ import { billingIntervalLabel } from '../../lib/billing-interval';
 import { downloadCsv } from '../../lib/csv';
 import PartnerManagementPanel from './PartnerManagementPanel';
 import { AppearanceToggle } from '../components/AppearanceMode';
+import { ThemeBrandLogo } from '../components/ThemeBrandLogo';
 
 type Organization = {
   id: string;
@@ -114,6 +115,7 @@ const crmModules = [
   ['vendors', 'Vendors'],
   ['billing-invoicing', 'Billing & Invoicing'],
   ['activities', 'Activities'],
+  ['tasks', 'Tasks'],
   ['team', 'Team'],
   ['automation', 'Automation'],
   ['email', 'Email'],
@@ -141,7 +143,7 @@ const emptyPlan = {
   currency: 'INR',
   billingInterval: '30',
   features: '',
-  modules: ['leads', 'contacts', 'companies', 'deals', 'vendors', 'billing-invoicing', 'activities', 'team', 'settings'],
+  modules: ['leads', 'contacts', 'companies', 'deals', 'vendors', 'billing-invoicing', 'activities', 'tasks', 'team', 'settings'],
   employeeLimit: '',
   additionalSeatsEnabled: false,
   additionalSeatPrice: '0',
@@ -1275,7 +1277,7 @@ export default function ControlPanelPage({ section = 'overview' }: { section?: C
     <main className="control-panel-page">
       <header className="control-panel-header">
         <div className="brand" aria-label="LeadPilot platform administration">
-          <img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
+          <ThemeBrandLogo className="brand-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
         </div>
         <div className="control-panel-header-actions">
           <span className="control-panel-live"><i /> Admin console</span>

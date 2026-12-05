@@ -86,7 +86,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     // up or plan updates fan out to existing workspaces. Give transactions
     // enough time to acquire a connection and finish without failing as 500s.
     super({
-      adapter: new PrismaPg({ connectionString: configureNodePostgresTls(normalizedConnectionString) }),
+      adapter: new PrismaPg({
+        connectionString: configureNodePostgresTls(normalizedConnectionString),
+        // Keep room in Supabase's session pool for the notification service and other clients.
+        max: 5,
+      }),
       transactionOptions: {
         maxWait: 15_000,
         timeout: 30_000,

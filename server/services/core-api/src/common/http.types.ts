@@ -9,6 +9,7 @@ export type HttpRequest = {
   orgId?: string;
   enabledModules?: string[];
   workspaceEnabledModules?: string[];
+  workspacePermissions?: string[];
   organizationRole?: "owner" | "admin" | "sales_manager" | "sales_rep" | "read_only";
 };
 

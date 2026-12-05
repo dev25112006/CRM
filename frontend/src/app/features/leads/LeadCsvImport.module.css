@@ -21,3 +21,52 @@
 .notice { background: #f4fbf6; color: #386e4d; }
 .reset { justify-self: start; border: 0; background: transparent; padding: 3px 0; color: #6959b3; font-size: 9px; cursor: pointer; }
 @media (max-width: 650px) { .mappingFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+:global(html[data-color-mode="dark"]) .root {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .mapping {
+  border-color: #292d38;
+}
+
+:global(html[data-color-mode="dark"]) .heading strong,
+:global(html[data-color-mode="dark"]) .mapping > strong,
+:global(html[data-color-mode="dark"]) .preview > strong {
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .heading p,
+:global(html[data-color-mode="dark"]) .filename,
+:global(html[data-color-mode="dark"]) .mappingFields label,
+:global(html[data-color-mode="dark"]) .mapping p {
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .mappingFields select,
+:global(html[data-color-mode="dark"]) .tableWrap {
+  border-color: #343944;
+  background: #151c29;
+  color: #e8ebf3;
+}
+
+:global(html[data-color-mode="dark"]) .tableWrap th,
+:global(html[data-color-mode="dark"]) .tableWrap td {
+  border-color: #292d38;
+  color: #c1c9d8;
+}
+
+:global(html[data-color-mode="dark"]) .tableWrap th {
+  background: #1b1e26;
+  color: #a4aec0;
+}
+
+:global(html[data-color-mode="dark"]) .error {
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+:global(html[data-color-mode="dark"]) .notice {
+  background: #172922;
+  color: #a7e0c3;
+}

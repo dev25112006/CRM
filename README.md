@@ -166,9 +166,12 @@ for the current service map, ownership, local workflow, and remaining migration.
   organization; billing settings are editable only by Owners and Admins.
   These records do not cross workspace boundaries. No payment gateway is
   connected by this invoicing module; payment records are manually recorded.
-- Activities are available at `/activities` and use the authenticated CRM API
-  for organization-scoped persistence, related-record links, filtering, sorting,
-  and pagination. The adopted MVP contract is documented in
+- Activities and task management are available at `/activities` and `/tasks`
+  and use the authenticated CRM API for organization-scoped persistence,
+  assignment, comments/history, filtering, sorting, and pagination. Lead demo
+  and field-work scheduling creates linked tasks and calendar meetings. Tasks
+  is an independently enabled workspace and team-member module, separate from
+  Activities. The adopted MVP contract is documented in
   [`server/services/core-api/README.md`](server/services/core-api/README.md). The screen supports create, edit,
   completion/reopening, and archive. Managers can assign or unassign active team
   members; Sales Representatives are limited to self-assignment.
@@ -241,6 +244,16 @@ changed, checks actually run, and any important remaining limitation.
   6 gateway / 53 web tests, `npm run build:all`, migrations on an empty database,
   and an end-to-end run through Next.js -> gateway -> services. Docker images
   were not built (Docker unavailable).
+
+- 2026-12-05: Made Tasks an independently enabled module alongside Activities.
+  Added dynamic API authorization for the shared activity records and isolated
+  field-work booking behind Tasks access; field executives can book for
+  themselves, while managers can assign only to active members with Tasks
+  access. Existing plans containing Activities now offer Tasks, without
+  enabling it for workspaces or employees. Applied the additive migration.
+  Checks: API/web typechecks, 271 API tests, 56 web tests, Prisma client
+  generation, migration deployment, and `git diff --check`. Authenticated
+  browser booking was not exercised.
 
 - 2026-11-29: Configured the runtime PostgreSQL adapter to honor PostgreSQL
   `sslmode=require` semantics with private-CA poolers, avoiding node-postgres's

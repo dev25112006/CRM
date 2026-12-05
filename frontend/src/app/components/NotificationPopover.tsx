@@ -11,6 +11,7 @@ type Notification = {
   title: string;
   body: string;
   activityId: string | null;
+  taskId: string | null;
   resourceId: string | null;
   readAt: string | null;
   createdAt: string;
@@ -130,7 +131,7 @@ export default function NotificationPopover() {
             {!item.readAt && <i aria-label="Unread" />}
           </button>)}
         </div>
-        <div className="notification-popover-foot"><Link href={notifications.some((item) => item.type === 'member_join_request') ? '/team' : '/activities'} onClick={() => setOpen(false)}>{notifications.some((item) => item.type === 'member_join_request') ? 'Review team requests' : 'View activities'}</Link></div>
+        <div className="notification-popover-foot"><Link href={notifications.some((item) => item.type === 'member_join_request') ? '/team' : notifications.some((item) => item.taskId) ? '/tasks' : '/activities'} onClick={() => setOpen(false)}>{notifications.some((item) => item.type === 'member_join_request') ? 'Review team requests' : notifications.some((item) => item.taskId) ? 'View tasks' : 'View activities'}</Link></div>
       </section>}
     </div>
   );

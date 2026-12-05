@@ -565,7 +565,7 @@
   font-size: 8px;
 }
 
-.activities-screen .filter-select select, .activities-screen .page-size select {
+.activities-screen .filter-select select, .activities-screen .filter-select input, .activities-screen .page-size select {
   max-width: 135px;
   height: 27px;
   padding: 0 22px 0 7px;
@@ -592,6 +592,72 @@
   margin-left: 3px;
   color: #999bad;
   font-size: 13px;
+}
+
+.activities-screen .activity-task-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfbfd;
+  color: var(--ink);
+}
+
+.activities-screen .activity-task-details h4 {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.activities-screen .activity-task-details ol,
+.activities-screen .activity-task-details ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.activities-screen .activity-task-details li,
+.activities-screen .activity-task-details p,
+.activities-screen .activity-task-details span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.activities-screen .activity-task-details li strong {
+  display: block;
+  color: var(--ink);
+}
+
+.activities-screen .activity-task-details form {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.activities-screen .activity-task-details textarea {
+  min-height: 65px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  padding: 8px;
+  resize: vertical;
+}
+
+.activities-screen .activity-task-details form button {
+  justify-self: start;
+  border: 0;
+  border-radius: 7px;
+  background: var(--purple);
+  color: white;
+  padding: 7px 10px;
+}
+
+@media (max-width: 700px) {
+  .activities-screen .activity-task-details {
+    grid-template-columns: 1fr;
+  }
 }
 
 .activities-screen .work-item {
@@ -1262,6 +1328,211 @@
   }
 }
 
+html[data-color-mode="dark"] .activities-screen {
+  color-scheme: dark;
+  --ink: #e8ebf3;
+  --muted: #a4aec0;
+  --line: #292d38;
+  --canvas: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .sidebar,
+  .topbar,
+  .stat-card,
+  .work-panel,
+  .activities-chart-panel,
+  .work-item,
+  .list-toolbar,
+  .activity-bulk-toolbar,
+  .create-modal,
+  .search-field,
+  .filter-select select,
+  .filter-select input,
+  .page-size select,
+  .form-field input,
+  .form-field select,
+  .form-field textarea
+) {
+  border-color: #292d38;
+  background-color: #14161c;
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .page-heading h1,
+  .panel-heading h2,
+  .stat-copy strong,
+  .item-title-row h3,
+  .breadcrumbs strong,
+  .assignee-placeholder,
+  .form-field,
+  .modal-heading h2
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .page-heading p,
+  .panel-heading p,
+  .breadcrumbs,
+  .eyebrow,
+  .stat-note,
+  .item-meta,
+  .assignee-placeholder small,
+  .due-date,
+  .list-footer,
+  .data-notice,
+  .modal-heading p
+) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .item-list,
+  .list-footer,
+  .panel-heading,
+  .modal-heading,
+  .modal-actions,
+  .activity-row-actions,
+  .activity-bulk-toolbar
+) {
+  border-color: #292d38;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .empty-state,
+  .activity-error,
+  .activities-error,
+  .form-error
+) {
+  border-color: #51343a;
+  background: #281c22;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .activities-screen .activities-notice {
+  border-color: #285144;
+  background: #172922;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .workspace-switcher,
+  .help-card,
+  .profile-menu,
+  .search-field kbd,
+  .sort-button,
+  .more-button,
+  .list-footer button,
+  .page-number,
+  .modal-close
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .workspace-name,
+  .help-card strong,
+  .profile-copy strong,
+  .breadcrumbs,
+  .breadcrumbs strong,
+  .stat-copy span,
+  .item-title-row h3,
+  .item-meta,
+  .assignee,
+  .empty-state strong,
+  .form-field b
+) {
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .workspace-label,
+  .switcher-chevron,
+  .profile-copy small,
+  .help-card span,
+  .activities-chart-note,
+  .stat-note,
+  .item-meta > span,
+  .due-date,
+  .priority,
+  .empty-state span,
+  .form-field,
+  .modal-heading p
+) {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(
+  .type-pill,
+  .status-pill,
+  .priority > span,
+  .demo-badge,
+  .nav-count
+) {
+  border-color: #343944;
+  background: #252a35;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.type-call, .status-open) {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.type-meeting, .status-in_progress, .priority-high > span) {
+  background: #352c1e;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.type-email, .status-completed, .priority-low > span) {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.type-note, .status-cancelled, .priority-normal > span) {
+  background: #1a2b3a;
+  color: #a8c9e8;
+}
+
+html[data-color-mode="dark"] .activities-screen .stat-icon.amber {
+  background: #352c1e;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .activities-screen .stat-icon.green {
+  background: #173328;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .activities-screen .due-date.overdue {
+  color: #f0a3a3;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.completion-check, .assignee-avatar) {
+  border-color: #454b59;
+  background: #1b1e26;
+  color: #bdc6d6;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.activity-row-actions, .activity-archive, .back-to-crm) {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .activities-screen .activity-archive:hover {
+  background: #252a35;
+}
+
+html[data-color-mode="dark"] .activities-screen :is(.nav-item.active, .stat-icon.violet, .empty-icon) {
+  background-color: color-mix(in srgb, var(--green) 18%, #14161c);
+  color: color-mix(in srgb, var(--green) 58%, white);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .activities-screen, .activities-screen *, .activities-screen *::before, .activities-screen *::after {
     scroll-behavior: auto !important;
@@ -1465,7 +1736,7 @@
   color: var(--green-dark);
 }
 
-.app-shell[data-crm-theme] .activities-screen :is(.search-field input, .filter-select select, .page-size select, .form-field input, .form-field select, .form-field textarea) {
+.app-shell[data-crm-theme] .activities-screen :is(.search-field input, .filter-select select, .filter-select input, .page-size select, .form-field input, .form-field select, .form-field textarea) {
   border-color: var(--green-pale);
   background-color: var(--surface);
   color: var(--crm-ink);

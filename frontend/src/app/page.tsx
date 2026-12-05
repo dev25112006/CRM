@@ -17,6 +17,7 @@ import { useWorkspaceModuleAccess } from './components/WorkspaceModuleAccess';
 import { readWorkspacePreference, writeWorkspacePreference } from '../lib/workspace-preferences';
 import { WorkspaceAutoRefreshControl } from './components/WorkspaceAutoRefresh';
 import { AppearanceToggle } from './components/AppearanceMode';
+import { ThemeBrandLogo } from './components/ThemeBrandLogo';
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
@@ -101,7 +102,7 @@ export default function Home() {
       <aside className="sidebar">
         <div className="sidebar-brand-row">
           <Link className="brand" href="/" aria-label="LeadPilot home">
-            <img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
+            <ThemeBrandLogo className="brand-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" />
           </Link>
           <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleSidebar}><span aria-hidden="true">{sidebarCollapsed ? '›' : '‹'}</span></button>
         </div>

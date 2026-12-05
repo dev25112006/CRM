@@ -17,7 +17,8 @@ const apiFetchMock = vi.mocked(crmApiFetch);
 type TestActivity = {
   id: string;
   organizationId: string;
-  type: "task" | "call" | "meeting" | "note" | "email";
+  type: "call" | "meeting" | "note" | "email";
+  category?: string | null;
   title: string;
   description: string | null;
   status: "open" | "in_progress" | "completed" | "cancelled";
@@ -38,7 +39,7 @@ const initialItems: TestActivity[] = [
   {
     id: "activity-1",
     organizationId: "org-a",
-    type: "task",
+    type: "email",
     title: "Send revised proposal",
     description: null,
     status: "open",
@@ -76,7 +77,7 @@ const initialItems: TestActivity[] = [
   {
     id: "activity-3",
     organizationId: "org-a",
-    type: "task",
+    type: "note",
     title: "Review contract details",
     description: null,
     status: "open",
@@ -134,12 +135,20 @@ function makeApi() {
       const params = url.searchParams;
       const query = params.get("q")?.toLowerCase();
       const status = params.get("status");
+      const type = params.get("type");
+      const category = params.get("category");
+      const dueFrom = params.get("dueFrom");
+      const dueTo = params.get("dueTo");
       const assignee = params.get("assignedToUserId");
       const relatedType = params.get("relatedToType");
       const relatedId = params.get("relatedToId");
       const filtered = items.filter((item) =>
         (!query || `${item.title} ${item.type} ${item.status} ${item.assignedToName ?? ""} ${item.relatedToName ?? ""}`.toLowerCase().includes(query))
         && (!status || item.status === status)
+        && (!type || item.type === type)
+        && (!category || item.category === category)
+        && (!dueFrom || Boolean(item.dueAt && item.dueAt >= dueFrom))
+        && (!dueTo || Boolean(item.dueAt && item.dueAt <= dueTo))
         && (!assignee || (assignee === "me" ? item.assignedToUserId === currentUserId : item.assignedToUserId === assignee))
         && (!relatedType || item.relatedToType === relatedType)
         && (!relatedId || item.relatedToId === relatedId),
@@ -170,6 +179,7 @@ function makeApi() {
         id: "activity-created",
         organizationId: "org-a",
         type: body.type as TestActivity["type"],
+        category: body.category as string | null,
         title: String(body.title),
         description: body.description as string | null,
         status: "open",
@@ -219,15 +229,16 @@ function makeApi() {
   };
 }
 
-describe("Activities & Tasks", () => {
+describe("Activities", () => {
   beforeEach(() => {
     makeApi();
   });
 
-  it("shows the activities and tasks heading", () => {
+  it("shows the separate activities heading and excludes the task type", () => {
     render(<Home />);
 
-    expect(screen.getByRole("heading", { name: "Activities & Tasks" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Activities" })).toBeInTheDocument();
+    expect(within(screen.getByRole("combobox", { name: "Filter by activity type" })).queryByRole("option", { name: "Task" })).not.toBeInTheDocument();
   });
 
   it("uses the CRM API for status filtering and search", async () => {
@@ -261,14 +272,14 @@ describe("Activities & Tasks", () => {
     const api = makeApi();
     render(<Home />);
 
-    await user.click(await screen.findByRole("button", { name: /create new/i }));
-    const dialog = screen.getByRole("dialog", { name: "Create a new item" });
+    await user.click(await screen.findByRole("button", { name: /create activity/i }));
+    const dialog = screen.getByRole("dialog", { name: "Create activity" });
     await user.type(within(dialog).getByLabelText(/title/i), "Call new customer");
     await user.selectOptions(within(dialog).getByLabelText("Type"), "note");
     await user.selectOptions(within(dialog).getByLabelText("Related record type"), "contact");
     await within(dialog).findByRole("option", { name: "Sam Rivera" });
     await user.selectOptions(within(dialog).getByLabelText("Related record"), contactId);
-    await user.click(within(dialog).getByRole("button", { name: "Create item" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create activity" }));
 
     expect(await screen.findByText("Call new customer")).toBeInTheDocument();
     expect(api.items[0]).toMatchObject({
@@ -298,4 +309,5 @@ describe("Activities & Tasks", () => {
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(await screen.findByText("2 / 2")).toBeInTheDocument();
   });
+
 });

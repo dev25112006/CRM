@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { AppearanceToggle } from '../components/AppearanceMode';
+import { ThemeBrandLogo } from '../components/ThemeBrandLogo';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { crmApiFetch } from '../../lib/api-client';
 
@@ -76,7 +77,7 @@ export default function JoinWorkspacePage() {
       <section className="auth-main">
         <AppearanceToggle />
         <div className="auth-card">
-          <Link className="brand auth-brand" href="/"><img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
+          <Link className="brand auth-brand" href="/"><ThemeBrandLogo className="brand-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
           <span className="auth-step">WORKSPACE ACCESS</span>
           <h2>Join a workspace</h2>
           <p className="auth-subtitle">Enter the join code shared by your workspace admin. Your request will appear in their Team &amp; access page.</p>

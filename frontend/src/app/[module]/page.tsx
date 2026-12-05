@@ -17,6 +17,7 @@ import { SubscriptionExpiryBanner } from '../components/WorkspaceAccessGate';
 import { useWorkspaceModuleAccess } from '../components/WorkspaceModuleAccess';
 import { readWorkspacePreference, workspacePreferenceKey, writeWorkspacePreference } from '../../lib/workspace-preferences';
 import { WorkspaceAutoRefreshControl } from '../components/WorkspaceAutoRefresh';
+import { ThemeBrandLogo } from '../components/ThemeBrandLogo';
 
 const RadialBarChart = dynamic(() => import('../components/RadialBarChart'));
 const NightingaleChart = dynamic(() => import('../components/NightingaleChart'));
@@ -199,7 +200,7 @@ export default function ModulePage({ params }: { params: Promise<{ module: strin
     <main className={`app-shell${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-brand-row">
-          <Link className="brand" href="/" aria-label="LeadPilot CRM & Sales Automation home"><img className="brand-partner-logo" src="/brand-workspace.png" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
+          <Link className="brand" href="/" aria-label="LeadPilot CRM & Sales Automation home"><ThemeBrandLogo className="brand-partner-logo" alt="LeadPilot CRM & Sales Automation — Powered by MYR" /></Link>
           <button className="sidebar-toggle" type="button" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={toggleSidebar}><span aria-hidden="true">{sidebarCollapsed ? '›' : '‹'}</span></button>
         </div>
         <WorkspaceSwitcher />

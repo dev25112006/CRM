@@ -3,7 +3,9 @@ import { Prisma } from "../../generated/prisma/client.js";
 import { HttpRequest } from "../common/http.types.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { assignedOwnerFilter, requireRecordArchive, requireRecordWrite } from "../auth/record-permissions.js";
+import { hasWorkspaceModule, hasWorkspacePermission, requireWorkspaceModule, requireWorkspacePermission } from "../auth/workspace-permissions.js";
 import { AutomationsService } from "../automations/automations.service.js";
+import { ensureTaskStages } from "../tasks/task-stages.js";
 
 const sources = ["website", "facebook", "instagram", "meta_ads", "google", "referral", "linkedin", "other"] as const;
 const sortFields = ["createdAt", "name", "company"] as const;
@@ -11,6 +13,18 @@ const sortOrders = ["asc", "desc"] as const;
 const assignmentScopes = ["selected", "all"] as const;
 const assignmentManagers = new Set(["owner", "admin"]);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function memberCanViewTasks(member: {
+  role: string;
+  enabledModules: string[];
+  customRoleId: string | null;
+  customRole: { permissions: unknown } | null;
+}) {
+  if (member.role === "OWNER" || member.role === "ADMIN") return true;
+  if (!member.enabledModules.includes("tasks")) return false;
+  if (member.customRoleId === null) return true;
+  return Array.isArray(member.customRole?.permissions) && member.customRole.permissions.includes("tasks.view");
+}
 type LeadSourceValue = (typeof sources)[number];
 type DbLeadSource = "WEBSITE" | "FACEBOOK" | "INSTAGRAM" | "META_ADS" | "GOOGLE" | "REFERRAL" | "LINKEDIN" | "OTHER";
 type LeadImportRow = { row: number; name: string; company: string; source: LeadSourceValue; status: string; errors: string[] };
@@ -40,6 +54,7 @@ export class LeadsController {
     @Query("statuses") statusesValue?: string,
     @Query("assignees") assigneesValue?: string,
   ) {
+    requireWorkspacePermission(request, "leads.view");
     const organizationId = this.organizationId(request);
     if (source && !sources.includes(source as LeadSourceValue)) throw this.invalid("source");
     const selectedStatuses = (statusesValue ? statusesValue.split(",").filter(Boolean) : status ? [status] : [])
@@ -98,6 +113,7 @@ export class LeadsController {
 
   @Get("follow-up-summary")
   async followUpSummary(@Req() request: HttpRequest) {
+    requireWorkspacePermission(request, "leads.view");
     const organizationId = this.organizationId(request);
     const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
     const [todayStart, tomorrowStart, dayAfterTomorrowStart] = this.dayBounds(new Date(), organization?.timezone ?? "UTC");
@@ -112,6 +128,7 @@ export class LeadsController {
 
   @Get("analytics")
   async analytics(@Req() request: HttpRequest) {
+    requireWorkspacePermission(request, "leads.view");
     const organizationId = this.organizationId(request);
     const where = { organizationId, archivedAt: null, ...(assignedOwnerFilter(request) ? { ownerUserId: assignedOwnerFilter(request) } : {}) };
     const [sourcesByCount, statusesByCount] = await Promise.all([
@@ -136,6 +153,7 @@ export class LeadsController {
     @Query("statuses") statusesValue?: string,
     @Query("assignees") assigneesValue?: string,
   ) {
+    requireWorkspacePermission(request, "leads.view");
     const organizationId = this.organizationId(request);
     if (source && !sources.includes(source as LeadSourceValue)) throw this.invalid("Invalid source filter");
     const selectedStatuses = (statusesValue ? statusesValue.split(",").filter(Boolean) : status ? [status] : [])
@@ -211,7 +229,7 @@ export class LeadsController {
 
   @Post("import/validate")
   async validateImport(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    this.requireAssignmentManager(request);
+    this.requireLeadPermission(request, "create");
     const { organizationId } = this.context(request);
     const rows = this.parseLeadImportRows(body?.rows);
     const validatedRows = await this.validateLeadImport(organizationId, rows, this.prisma);
@@ -229,10 +247,10 @@ export class LeadsController {
 
   @Post("import")
   async importLeads(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    this.requireAssignmentManager(request);
+    this.requireLeadPermission(request, "create");
     const { organizationId, userId } = this.context(request);
     const rows = this.parseLeadImportRows(body?.rows);
-    const generatedActivityIds: string[] = [];
+    const generatedTaskIds: string[] = [];
     try {
       const created = await this.prisma.$transaction(async (transaction) => {
         const validatedRows = await this.validateLeadImport(organizationId, rows, transaction);
@@ -259,7 +277,10 @@ export class LeadsController {
             },
             include: { owner: { include: { user: { select: { name: true } } } } },
           });
-          generatedActivityIds.push(...((await this.automations.runForLead(transaction, {
+          await transaction.leadAssignmentHistory.create({
+            data: { organizationId, leadId: lead.id, fromUserId: null, toUserId: ownerUserId, actorUserId: userId },
+          });
+          generatedTaskIds.push(...((await this.automations.runForLead(transaction, {
             organizationId,
             actorUserId: userId,
             leadId: lead.id,
@@ -272,7 +293,7 @@ export class LeadsController {
         }
         return results;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-      await this.auditGeneratedActivities(generatedActivityIds, organizationId, userId);
+      await this.auditGeneratedTasks(generatedTaskIds, organizationId, userId);
       return { data: { createdCount: created.length } };
     } catch (error) {
       if (this.prismaCode(error) === "P2034") {
@@ -284,7 +305,7 @@ export class LeadsController {
 
   @Post()
   async create(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
+    this.requireLeadPermission(request, "create");
     const { organizationId, userId } = this.context(request);
     const name = this.requiredText(body?.name, "name", 120);
     const company = this.requiredText(body?.company, "company", 160);
@@ -335,7 +356,10 @@ export class LeadsController {
         },
         include: { owner: { include: { user: { select: { name: true } } } } },
       });
-      const generatedActivityIds = await this.automations.runForLead(tx, {
+      await tx.leadAssignmentHistory.create({
+        data: { organizationId, leadId: createdLead.id, fromUserId: null, toUserId: ownerUserId, actorUserId: userId },
+      });
+      const generatedTaskIds = await this.automations.runForLead(tx, {
         organizationId,
         actorUserId: userId,
         leadId: createdLead.id,
@@ -344,9 +368,9 @@ export class LeadsController {
         status: this.normalizeLeadStatus(createdLead.status),
         event: "lead_created",
       });
-      return { lead: createdLead, generatedActivityIds: generatedActivityIds ?? [] };
+      return { lead: createdLead, generatedTaskIds: generatedTaskIds ?? [] };
     });
-    await this.auditGeneratedActivities(result.generatedActivityIds, organizationId, userId);
+    await this.auditGeneratedTasks(result.generatedTaskIds, organizationId, userId);
     return { data: this.present(result.lead) };
   }
 
@@ -354,12 +378,15 @@ export class LeadsController {
   async getAssignmentSettings(@Req() request: HttpRequest) {
     const { organizationId } = this.context(request);
     const canManage = this.canManageAssignments(request);
-    const [settings, members] = await Promise.all([
+    const canAssignTasks = hasWorkspaceModule(request, "tasks")
+      && hasWorkspacePermission(request, "tasks.assign");
+    const canViewAssignees = canManage || canAssignTasks;
+    const [settings, memberships] = await Promise.all([
       this.prisma.organizationSettings.findUnique({
         where: { organizationId },
         select: { leadAutoAssignEnabled: true, leadAutoAssignUserIds: true },
       }),
-      canManage
+      canViewAssignees
         ? this.prisma.membership.findMany({
           where: {
             organizationId,
@@ -367,14 +394,26 @@ export class LeadsController {
             role: { notIn: ["OWNER", "READ_ONLY"] },
             user: { status: "ACTIVE" },
           },
-          select: { userId: true, user: { select: { name: true } } },
+          select: {
+            userId: true,
+            role: true,
+            enabledModules: true,
+            customRoleId: true,
+            customRole: { select: { permissions: true } },
+            user: { select: { name: true } },
+          },
           orderBy: { createdAt: "asc" },
         })
         : Promise.resolve([]),
     ]);
+    const members = memberships.filter(memberCanViewTasks);
     return {
       data: {
         canManage,
+        canScheduleFieldWork: hasWorkspaceModule(request, "tasks")
+          && hasWorkspacePermission(request, "tasks.create")
+          && hasWorkspacePermission(request, "field_work.schedule"),
+        canAssignTasks,
         enabled: settings?.leadAutoAssignEnabled ?? false,
         assigneeUserIds: canManage ? settings?.leadAutoAssignUserIds ?? [] : [],
         assignees: members.map(({ userId, user }) => ({ id: userId, name: user.name })),
@@ -427,7 +466,7 @@ export class LeadsController {
           archivedAt: null,
           ...(scope === "selected" ? { id: { in: leadIds } } : {}),
         },
-        select: { id: true },
+        select: { id: true, ownerUserId: true },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       });
       if (scope === "selected" && leads.length !== leadIds.length) {
@@ -447,6 +486,19 @@ export class LeadsController {
             data: { ownerUserId: userId },
           });
         }
+      }
+      if (leads.length) {
+        const ownerByLeadId = new Map(leads.map((lead) => [lead.id, lead.ownerUserId]));
+        const history = [...assignedIds.entries()].flatMap(([ownerUserId, ids]) => ids
+          .filter((leadId) => ownerByLeadId.get(leadId) !== ownerUserId)
+          .map((leadId) => ({
+            organizationId,
+            leadId,
+            fromUserId: ownerByLeadId.get(leadId) ?? null,
+            toUserId: ownerUserId,
+            actorUserId: this.context(request).userId,
+          })));
+        if (history.length) await tx.leadAssignmentHistory.createMany({ data: history });
       }
       return leads.length;
     });
@@ -520,7 +572,7 @@ export class LeadsController {
     await this.prisma.$transaction(async (transaction) => {
       const leads = await transaction.lead.findMany({
         where: { organizationId, archivedAt: null, id: { in: assignments.map(({ leadId }) => leadId) } },
-        select: { id: true },
+        select: { id: true, ownerUserId: true },
       });
       if (leads.length !== assignments.length) {
         throw new NotFoundException({ code: "not_found", message: "One or more leads are no longer active in this organization" });
@@ -531,8 +583,19 @@ export class LeadsController {
           data: { ownerUserId: assignment.ownerUserId },
         });
       }
-      await transaction.auditLog.createMany({
-        data: assignments.map(({ leadId }) => ({
+      const currentOwners = new Map(leads.map((lead) => [lead.id, lead.ownerUserId]));
+      const history = assignments.filter(({ leadId, ownerUserId }) => currentOwners.get(leadId) !== ownerUserId);
+      if (history.length) await transaction.leadAssignmentHistory.createMany({
+        data: history.map(({ leadId, ownerUserId }) => ({
+          organizationId,
+          leadId,
+          fromUserId: currentOwners.get(leadId) ?? null,
+          toUserId: ownerUserId,
+          actorUserId: userId,
+        })),
+      });
+      if (history.length) await transaction.auditLog.createMany({
+        data: history.map(({ leadId }) => ({
           organizationId,
           actorUserId: userId,
           action: "UPDATE",
@@ -544,8 +607,167 @@ export class LeadsController {
     return { data: { assignedCount: assignments.length } };
   }
 
+  @Get(":id/assignment-history")
+  async assignmentHistory(@Req() request: HttpRequest, @Param("id") id: string) {
+    requireWorkspacePermission(request, "leads.view");
+    const { organizationId } = this.context(request);
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, organizationId, archivedAt: null, ...(assignedOwnerFilter(request) ? { ownerUserId: assignedOwnerFilter(request) } : {}) },
+      select: { id: true },
+    });
+    if (!lead) throw new NotFoundException({ code: "not_found", message: "Lead not found" });
+    const history = await this.prisma.leadAssignmentHistory.findMany({
+      where: { organizationId, leadId: id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 100,
+      include: {
+        actor: { include: { user: { select: { name: true } } } },
+        recipient: { include: { user: { select: { name: true } } } },
+      },
+    });
+    const previousIds = [...new Set(history.flatMap((entry) => entry.fromUserId ? [entry.fromUserId] : []))];
+    const previousMembers = previousIds.length
+      ? await this.prisma.membership.findMany({
+        where: { organizationId, userId: { in: previousIds } },
+        select: { userId: true, user: { select: { name: true } } },
+      })
+      : [];
+    const previousNames = new Map(previousMembers.map(({ userId, user }) => [userId, user.name]));
+    return { data: history.map((entry) => ({
+      id: entry.id,
+      fromUserId: entry.fromUserId,
+      fromName: entry.fromUserId ? previousNames.get(entry.fromUserId) ?? "Former member" : null,
+      toUserId: entry.toUserId,
+      toName: entry.recipient.user.name,
+      actorName: entry.actor.user.name,
+      createdAt: entry.createdAt.toISOString(),
+    })) };
+  }
+
+  @Post(":id/field-work")
+  async scheduleFieldWork(@Req() request: HttpRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    requireWorkspaceModule(request, "tasks");
+    requireWorkspacePermission(request, "tasks.create");
+    requireWorkspacePermission(request, "field_work.schedule");
+    const { organizationId, userId } = this.context(request);
+    const categories = ["demo", "field_visit", "lead_verification", "customer_meeting"] as const;
+    const category = this.enumValue(body?.category, categories, "category");
+    const title = this.requiredText(body?.title, "title", 160);
+    const dueAt = this.optionalDate(body?.dueAt, "dueAt");
+    if (!dueAt) throw this.invalid("dueAt is required for scheduled field work");
+    const durationMinutes = body?.durationMinutes === undefined
+      ? 60
+      : this.integer(body.durationMinutes, "durationMinutes", 5, 480);
+    const meetingType = this.optionalText(body?.meetingType, "meetingType", 64);
+    const location = this.optionalText(body?.location, "location", 500);
+    const description = this.optionalText(body?.description, "description", 5000);
+    const priority = this.enumValue(body?.priority ?? "normal", ["low", "normal", "high"] as const, "priority");
+    const assignedToUserId = body?.assignedToUserId === undefined
+      ? userId
+      : this.uuid(body.assignedToUserId, "assignedToUserId");
+    if (assignedToUserId !== userId) requireWorkspacePermission(request, "tasks.assign");
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const lead = await tx.lead.findFirst({
+        where: { id, organizationId, archivedAt: null, ...(assignedOwnerFilter(request) ? { ownerUserId: assignedOwnerFilter(request) } : {}) },
+        select: { id: true, name: true },
+      });
+      if (!lead) throw new NotFoundException({ code: "not_found", message: "Lead not found" });
+      const assignee = await tx.membership.findFirst({
+        where: {
+          organizationId,
+          userId: assignedToUserId,
+          status: "ACTIVE",
+          user: { status: "ACTIVE" },
+        },
+        select: {
+          userId: true,
+          role: true,
+          enabledModules: true,
+          customRoleId: true,
+          customRole: { select: { permissions: true } },
+        },
+      });
+      if (!assignee || !memberCanViewTasks(assignee)) {
+        throw this.invalid("assignedToUserId must be an active member with Tasks access");
+      }
+
+      const taskStage = (await ensureTaskStages(tx, organizationId)).find(({ status }) => status === "OPEN");
+      if (!taskStage) throw new ConflictException({ code: "task_stages_missing", message: "Create a task stage before scheduling field work." });
+      const task = await tx.task.create({
+        data: {
+          organizationId,
+          stageId: taskStage.id,
+          category: category.toUpperCase() as "DEMO" | "FIELD_VISIT" | "LEAD_VERIFICATION" | "CUSTOMER_MEETING",
+          title: `${category === "demo" ? "Prepare and complete demo" : "Complete field work"}: ${title}`.slice(0, 160),
+          description,
+          status: "OPEN",
+          priority: priority.toUpperCase() as "LOW" | "NORMAL" | "HIGH",
+          dueAt,
+          assignedToUserId,
+          relatedToType: "LEAD",
+          relatedToId: id,
+          createdByUserId: userId,
+        },
+        select: { id: true, status: true },
+      });
+      const activity = await tx.activity.create({
+        data: {
+          organizationId,
+          type: "MEETING",
+          category: category.toUpperCase() as "DEMO" | "FIELD_VISIT" | "LEAD_VERIFICATION" | "CUSTOMER_MEETING",
+          title,
+          description,
+          status: "OPEN",
+          priority: priority.toUpperCase() as "LOW" | "NORMAL" | "HIGH",
+          dueAt,
+          durationMinutes,
+          meetingType,
+          location,
+          linkedTaskId: task.id,
+          assignedToUserId,
+          relatedToType: "LEAD",
+          relatedToId: id,
+          createdByUserId: userId,
+        },
+        select: { id: true },
+      });
+      await tx.taskHistory.create({
+        data: { organizationId, taskId: task.id, actorUserId: userId, action: "created", toValue: task.status.toLowerCase() },
+      });
+      await tx.taskHistory.create({
+        data: { organizationId, taskId: task.id, actorUserId: userId, action: "scheduled", toValue: dueAt.toISOString() },
+      });
+      if (category === "demo") {
+        const updatedLead = await tx.lead.updateMany({
+          where: { id, organizationId, archivedAt: null },
+          data: { demoType: meetingType ?? "Demo", demoAt: dueAt },
+        });
+        if (!updatedLead.count) throw new NotFoundException({ code: "not_found", message: "Lead not found" });
+      }
+      if (assignedToUserId !== userId) {
+        await tx.notification.create({
+          data: {
+            organizationId,
+            recipientUserId: assignedToUserId,
+            taskId: task.id,
+            type: "ACTIVITY_ASSIGNED",
+            title: "Field work assigned to you",
+            body: title,
+          },
+        });
+      }
+      await tx.auditLog.create({
+        data: { organizationId, actorUserId: userId, action: "CREATE", resourceType: "lead_field_work", resourceId: activity.id },
+      });
+      return { activityId: activity.id, taskId: task.id };
+    });
+    return { data: result };
+  }
+
   @Get(":id")
   async get(@Req() request: HttpRequest, @Param("id") id: string) {
+    requireWorkspacePermission(request, "leads.view");
     const organizationId = this.organizationId(request);
     const lead = await this.prisma.lead.findFirst({
       where: { id, organizationId, archivedAt: null, ...(assignedOwnerFilter(request) ? { ownerUserId: assignedOwnerFilter(request) } : {}) },
@@ -566,20 +788,33 @@ export class LeadsController {
         leadCall: { select: { callStatus: true, durationSeconds: true, customerResponse: true, nextAction: true, followUpAt: true } },
       },
     });
+    const visibleActivities = activities.filter((activity) => {
+      const isFieldWork = ["DEMO", "FIELD_VISIT", "LEAD_VERIFICATION", "CUSTOMER_MEETING"].includes(activity.category ?? "");
+      if (activity.type === "TASK") return false;
+      if (isFieldWork) {
+        return hasWorkspaceModule(request, "tasks") && hasWorkspacePermission(request, "field_work.view");
+      }
+      return hasWorkspaceModule(request, "activities") && hasWorkspacePermission(request, "activities.view");
+    });
     return { data: { ...this.present(lead), conversion: lead.conversion ? {
       id: lead.conversion.id,
       convertedAt: lead.conversion.convertedAt.toISOString(),
       company: lead.conversion.company,
       contact: lead.conversion.contact,
       deal: lead.conversion.deal,
-    } : null, activities: activities.map((activity) => ({
+    } : null, activities: visibleActivities.map((activity) => ({
       id: activity.id,
       type: activity.type.toLowerCase(),
+      category: activity.category?.toLowerCase() ?? null,
       title: activity.title,
       description: activity.description,
       status: activity.status.toLowerCase(),
       priority: activity.priority.toLowerCase(),
       dueAt: activity.dueAt?.toISOString() ?? null,
+      durationMinutes: activity.durationMinutes,
+      meetingType: activity.meetingType,
+      location: activity.location,
+      linkedTaskId: activity.linkedTaskId,
       createdAt: activity.createdAt.toISOString(),
       createdBy: activity.creator.user.name,
       assignedTo: activity.assignee?.user.name ?? null,
@@ -595,6 +830,7 @@ export class LeadsController {
 
   @Get(":id/conversion-options")
   async conversionOptions(@Req() request: HttpRequest, @Param("id") id: string, @Query("q") query?: string) {
+    requireWorkspacePermission(request, "leads.view");
     const { organizationId } = this.context(request);
     if (!request.enabledModules?.includes("companies") || !request.enabledModules.includes("contacts")) {
       throw new ForbiddenException({ code: "module_disabled", message: "Company and Contact modules must be enabled to convert a lead." });
@@ -621,7 +857,7 @@ export class LeadsController {
 
   @Post(":id/convert")
   async convert(@Req() request: HttpRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
+    this.requireLeadPermission(request, "update");
     const { organizationId, userId } = this.context(request);
     if (!request.enabledModules?.includes("companies") || !request.enabledModules.includes("contacts")) {
       throw new ForbiddenException({ code: "module_disabled", message: "Company and Contact modules must be enabled to convert a lead." });
@@ -709,7 +945,7 @@ export class LeadsController {
 
   @Patch(":id")
   async update(@Req() request: HttpRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
+    this.requireLeadPermission(request, "update");
     const { organizationId, userId } = this.context(request);
     const patch: { name?: string; company?: string; source?: DbLeadSource; status?: string; phone?: string | null; email?: string | null; state?: string | null; city?: string | null; address?: string | null; staffCount?: number | null; productRequirement?: string | null; demoType?: string | null; demoAt?: Date | null; remarks?: string | null; followUpAt?: Date | null } = {};
     if ("name" in (body ?? {})) patch.name = this.requiredText(body.name, "name", 120);
@@ -736,7 +972,7 @@ export class LeadsController {
       });
       if (!updatedLead) throw new NotFoundException({ code: "not_found", message: "Lead not found" });
       if (patch.status && before.status !== patch.status) {
-        const generatedActivityIds = await this.automations.runForLead(tx, {
+        const generatedTaskIds = await this.automations.runForLead(tx, {
           organizationId,
           actorUserId: userId,
           leadId: updatedLead.id,
@@ -745,17 +981,17 @@ export class LeadsController {
           status: this.normalizeLeadStatus(updatedLead.status),
           event: "lead_status_changed",
         });
-        return { lead: updatedLead, generatedActivityIds: generatedActivityIds ?? [] };
+        return { lead: updatedLead, generatedTaskIds: generatedTaskIds ?? [] };
       }
-      return { lead: updatedLead, generatedActivityIds: [] as string[] };
+      return { lead: updatedLead, generatedTaskIds: [] as string[] };
     });
-    await this.auditGeneratedActivities(result.generatedActivityIds, organizationId, userId);
+    await this.auditGeneratedTasks(result.generatedTaskIds, organizationId, userId);
     return { data: this.present(result.lead) };
   }
 
   @Post(":id/calls")
   async logCall(@Req() request: HttpRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
+    this.requireLeadPermission(request, "update");
     const { organizationId, userId } = this.context(request);
     const callStatuses = ["connected", "no_answer", "busy", "callback", "not_interested"] as const;
     const callStatus = this.enumValue(body?.callStatus, callStatuses, "callStatus");
@@ -818,14 +1054,14 @@ export class LeadsController {
     } };
   }
 
-  private async auditGeneratedActivities(activityIds: string[], organizationId: string, actorUserId: string) {
-    for (const resourceId of activityIds) {
+  private async auditGeneratedTasks(taskIds: string[], organizationId: string, actorUserId: string) {
+    for (const resourceId of taskIds) {
       try {
         await this.prisma.auditLog.create({
-          data: { organizationId, actorUserId, action: "CREATE", resourceType: "activity", resourceId },
+          data: { organizationId, actorUserId, action: "CREATE", resourceType: "task", resourceId },
         });
       } catch (cause) {
-        this.logger.error("Could not persist audit event for automation-generated activity", cause instanceof Error ? cause.stack : undefined);
+        this.logger.error("Could not persist audit event for automation-generated task", cause instanceof Error ? cause.stack : undefined);
       }
     }
   }
@@ -959,7 +1195,8 @@ export class LeadsController {
 
   @Delete(":id")
   async archive(@Req() request: HttpRequest, @Param("id") id: string) {
-    requireRecordArchive(request);
+    requireWorkspacePermission(request, "leads.archive");
+    if (!request.workspacePermissions) requireRecordArchive(request);
     const organizationId = this.organizationId(request);
     const result = await this.prisma.lead.updateMany({
       where: { id, organizationId, archivedAt: null },
@@ -1033,13 +1270,16 @@ export class LeadsController {
   }
 
   private canManageAssignments(request: HttpRequest) {
-    return assignmentManagers.has(request.organizationRole ?? "");
+    return hasWorkspacePermission(request, "leads.assign");
   }
 
   private requireAssignmentManager(request: HttpRequest) {
-    if (!this.canManageAssignments(request)) {
-      throw new ForbiddenException({ code: "forbidden", message: "Only the Organization Owner or Admin can manage bulk lead actions" });
-    }
+    requireWorkspacePermission(request, "leads.assign");
+  }
+
+  private requireLeadPermission(request: HttpRequest, action: "create" | "update") {
+    requireWorkspacePermission(request, `leads.${action}`);
+    if (!request.workspacePermissions) requireRecordWrite(request);
   }
 
   private userIds(value: unknown, field: string, maximum: number) {

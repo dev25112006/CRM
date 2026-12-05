@@ -24,6 +24,7 @@ import { hashPassword } from "../auth/password.js";
 import { AuthEmailService } from "../auth/email.service.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { effectiveSubscriptionStatus } from "../billing/subscription-status.js";
+import { hasWorkspacePermission, permissionsForProfile, workspacePermissions as supportedWorkspacePermissions } from "../auth/workspace-permissions.js";
 
 type EmployeeImportRow = {
   row: number;
@@ -35,10 +36,9 @@ type EmployeeImportRow = {
 type EmployeeImportDatabase = Pick<Prisma.TransactionClient, "organization" | "subscriptionPlan" | "organizationSubscriptionPlanOverride" | "additionalSeatPurchase" | "membership" | "user">;
 
 const administrators = new Set(["owner", "admin"]);
-const assignmentManagers = new Set(["owner", "admin", "sales_manager"]);
 const employeeModules: string[] = [];
 const configurableModules = new Set([
-  "leads", "contacts", "companies", "deals", "activities", "vendors", "billing-invoicing", "automation", "email", "reports", "audit-logs", "settings",
+  "leads", "contacts", "companies", "deals", "activities", "tasks", "vendors", "billing-invoicing", "automation", "email", "reports", "audit-logs", "settings",
 ]);
 const assignableRoles: Record<string, "ADMIN" | "SALES_MANAGER" | "SALES_REP" | "READ_ONLY"> = {
   admin: "ADMIN",
@@ -98,15 +98,21 @@ export class MembersController {
     const roles = await this.prisma.workspaceRole.findMany({
       where: { organizationId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, description: true, permissionProfile: true, createdAt: true },
+      select: { id: true, name: true, description: true, permissionProfile: true, permissions: true, createdAt: true },
     });
-    return { data: roles.map((role) => ({ ...role, permissionProfile: role.permissionProfile.toLowerCase() })) };
+    return {
+      data: roles.map((role) => ({ ...role, permissionProfile: role.permissionProfile.toLowerCase() })),
+      permissionCatalog: supportedWorkspacePermissions,
+      permissionsByProfile: Object.fromEntries(
+        ["admin", "sales_manager", "sales_rep", "read_only"].map((profile) => [profile, permissionsForProfile(profile)]),
+      ),
+    };
   }
 
   @Post("roles")
   async createWorkspaceRole(
     @Req() request: HttpRequest,
-    @Body() body: { name?: unknown; description?: unknown; permissionProfile?: unknown },
+    @Body() body: { name?: unknown; description?: unknown; permissionProfile?: unknown; permissions?: unknown },
   ) {
     const { organizationId, userId } = this.requireAdministrator(request);
     const name = typeof body?.name === "string" ? body.name.trim() : "";
@@ -119,6 +125,7 @@ export class MembersController {
     if (builtInRoleNames.has(name.toLowerCase())) {
       throw new BadRequestException({ code: "validation_error", message: "Choose a name that is different from the built-in roles" });
     }
+    const permissions = this.parseRolePermissions(permissionProfile, body.permissions);
     const duplicate = await this.prisma.workspaceRole.findFirst({
       where: { organizationId, name: { equals: name, mode: "insensitive" } },
       select: { id: true },
@@ -126,8 +133,8 @@ export class MembersController {
     if (duplicate) throw new ConflictException({ code: "role_name_in_use", message: "This workspace already has a role with that name" });
     try {
       const role = await this.prisma.workspaceRole.create({
-        data: { organizationId, name, description, permissionProfile },
-        select: { id: true, name: true, description: true, permissionProfile: true, createdAt: true },
+        data: { organizationId, name, description, permissionProfile, ...(permissions === null ? {} : { permissions }) },
+        select: { id: true, name: true, description: true, permissionProfile: true, permissions: true, createdAt: true },
       });
       await this.prisma.auditLog.create({ data: { organizationId, actorUserId: userId, action: "CREATE", resourceType: "workspace_role", resourceId: role.id } });
       return { data: { ...role, permissionProfile: role.permissionProfile.toLowerCase() } };
@@ -135,6 +142,89 @@ export class MembersController {
       if (this.prismaCode(error) === "P2002") throw new ConflictException({ code: "role_name_in_use", message: "This workspace already has a role with that name" });
       throw error;
     }
+  }
+
+  @Patch("roles/:roleId")
+    async updateWorkspaceRole(
+      @Req() request: HttpRequest,
+      @Param("roleId") roleId: string,
+      @Body() body: { name?: unknown; description?: unknown; permissionProfile?: unknown; permissions?: unknown },
+    ) {
+      const { organizationId, userId } = this.requireAdministrator(request);
+      const current = await this.prisma.workspaceRole.findFirst({
+        where: { id: roleId, organizationId },
+        select: { id: true, name: true, permissionProfile: true, permissions: true },
+      });
+      if (!current) throw new NotFoundException({ code: "not_found", message: "Workspace role not found" });
+      const assignedCount = await this.prisma.membership.count({ where: { organizationId, customRoleId: roleId } });
+      if (assignedCount > 0) {
+        throw new ConflictException({ code: "role_in_use", message: "Remove this role from all members before editing it" });
+      }
+
+      const name = body.name === undefined ? current.name : typeof body.name === "string" ? body.name.trim() : "";
+      const description = body.description === undefined ? undefined : typeof body.description === "string" ? body.description.trim() : "";
+      const profileName = body.permissionProfile === undefined ? current.permissionProfile.toLowerCase() : typeof body.permissionProfile === "string" ? body.permissionProfile : "";
+      const permissionProfile = assignableRoles[profileName];
+      if (
+        name.length < 2 || name.length > 60 || builtInRoleNames.has(name.toLowerCase())
+        || (description !== undefined && description.length > 200)
+        || !permissionProfile || !roleProfiles.has(permissionProfile)
+      ) {
+        throw new BadRequestException({ code: "validation_error", message: "Enter a valid role name, description, and supported permission profile" });
+      }
+      const duplicate = await this.prisma.workspaceRole.findFirst({
+        where: { organizationId, id: { not: roleId }, name: { equals: name, mode: "insensitive" } },
+        select: { id: true },
+      });
+      if (duplicate) throw new ConflictException({ code: "role_name_in_use", message: "This workspace already has a role with that name" });
+      const permissionValue = permissionProfile === "ADMIN"
+        ? null
+        : body.permissions === undefined
+          ? current.permissions === null ? null : this.parseRolePermissions(permissionProfile, current.permissions)
+          : this.parseRolePermissions(permissionProfile, body.permissions);
+      try {
+        const role = await this.prisma.$transaction(async (transaction) => {
+          const updated = await transaction.workspaceRole.update({
+            where: { id: roleId, organizationId },
+            data: {
+              name,
+              ...(description === undefined ? {} : { description }),
+              permissionProfile,
+              permissions: permissionValue === null ? Prisma.DbNull : permissionValue,
+            },
+            select: { id: true, name: true, description: true, permissionProfile: true, permissions: true, createdAt: true },
+          });
+          await transaction.auditLog.create({
+            data: { organizationId, actorUserId: userId, action: "UPDATE", resourceType: "workspace_role", resourceId: roleId },
+          });
+          return updated;
+        });
+        return { data: { ...role, permissionProfile: role.permissionProfile.toLowerCase() } };
+      } catch (error) {
+        if (this.prismaCode(error) === "P2002") throw new ConflictException({ code: "role_name_in_use", message: "This workspace already has a role with that name" });
+        throw error;
+      }
+    }
+
+  @Delete("roles/:roleId")
+    async deleteWorkspaceRole(@Req() request: HttpRequest, @Param("roleId") roleId: string) {
+      const { organizationId, userId } = this.requireAdministrator(request);
+      const role = await this.prisma.workspaceRole.findFirst({
+        where: { id: roleId, organizationId },
+        select: { id: true },
+      });
+      if (!role) throw new NotFoundException({ code: "not_found", message: "Workspace role not found" });
+      const assignedCount = await this.prisma.membership.count({ where: { organizationId, customRoleId: roleId } });
+      if (assignedCount > 0) {
+        throw new ConflictException({ code: "role_in_use", message: "Remove this role from all members before deleting it" });
+      }
+      await this.prisma.$transaction(async (transaction) => {
+        await transaction.workspaceRole.delete({ where: { id: roleId, organizationId } });
+        await transaction.auditLog.create({
+          data: { organizationId, actorUserId: userId, action: "ARCHIVE", resourceType: "workspace_role", resourceId: roleId },
+        });
+      });
+      return { data: { id: roleId, deleted: true } };
   }
 
   @Get("members/session-history")
@@ -400,7 +490,12 @@ export class MembersController {
 
   @Get("assignees")
   async listAssignees(@Req() request: HttpRequest) {
-    const { organizationId } = this.requireAdministrator(request, assignmentManagers);
+    if (!request.userId) throw new UnauthorizedException({ code: "unauthorized", message: "Authenticated user required" });
+    if (!request.orgId) throw new BadRequestException({ code: "org_required", message: "Organization context required" });
+    if (!["tasks.assign", "leads.assign", "activities.assign"].some((permission) => hasWorkspacePermission(request, permission as "tasks.assign" | "leads.assign" | "activities.assign"))) {
+      throw new ForbiddenException({ code: "forbidden", message: "Your workspace role cannot assign work to teammates" });
+    }
+    const organizationId = request.orgId;
     const members = await this.prisma.membership.findMany({
       where: { organizationId, status: "ACTIVE", user: { status: "ACTIVE" } },
       select: { userId: true, user: { select: { name: true } } },
@@ -775,7 +870,24 @@ export class MembersController {
           : "Only organization managers can view assignable team members",
       });
     }
+
     return { organizationId: request.orgId, userId: request.userId };
+  }
+
+  private parseRolePermissions(profile: "ADMIN" | "SALES_MANAGER" | "SALES_REP" | "READ_ONLY", value: unknown): string[] | null {
+    if (value === undefined || value === null) return null;
+    if (profile === "ADMIN") {
+      throw new BadRequestException({ code: "validation_error", message: "Administrator roles inherit the built-in administrator permission set" });
+    }
+    if (!Array.isArray(value) || value.some((permission) => typeof permission !== "string")) {
+      throw new BadRequestException({ code: "validation_error", message: "permissions must be a list of supported workspace permissions" });
+    }
+    const allowed = new Set(permissionsForProfile(profile));
+    const unique = [...new Set(value as string[])];
+    if (unique.some((permission) => !supportedWorkspacePermissions.includes(permission as (typeof supportedWorkspacePermissions)[number]) || !allowed.has(permission as (typeof supportedWorkspacePermissions)[number]))) {
+      throw new BadRequestException({ code: "permission_out_of_scope", message: "A role cannot grant permissions beyond its selected profile" });
+    }
+    return unique;
   }
 
   private parseEmployeeImportRows(value: unknown[], requirePassword: boolean): EmployeeImportRow[] {

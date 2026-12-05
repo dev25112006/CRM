@@ -15,6 +15,7 @@ const notification = {
   title: 'Activity assigned to you',
   body: 'Prepare proposal',
   activityId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  taskId: null,
   readAt: null,
   createdAt: '2026-10-30T12:00:00.000Z',
 };

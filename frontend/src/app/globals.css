@@ -583,7 +583,12 @@ input:focus-visible {
 .lead-transfer select { height: 36px; border: 1px solid #dfe7e2; border-radius: 6px; background: #fff; padding: 0 8px; color: #435149; font: inherit; font-size: 10px; }
 .lead-detail-loading { padding: 25px; color: #78847f; }
 .lead-detail-success { color: #2d8055; font-size: 11px; }
-.lead-call-form { display: grid; gap: 9px; margin: 0 22px 16px; border: 1px solid #e1e8e4; border-radius: 12px; background: linear-gradient(135deg, #f8faf9, #f4f7fa); padding: 14px; }
+.lead-call-form, .lead-field-work-form { display: grid; gap: 9px; margin: 0 22px 16px; border: 1px solid #e1e8e4; border-radius: 12px; background: linear-gradient(135deg, #f8faf9, #f4f7fa); padding: 14px; }
+.lead-field-work-form h3 { margin: 0; color: #2c3a34; font-size: 15px; }
+.lead-field-work-form > p { margin: 0; color: #78847f; font-size: 11px; }
+.lead-field-work-form > input, .lead-field-work-form > select, .lead-field-work-form > textarea, .lead-field-work-form .lead-call-fields input, .lead-field-work-form .lead-call-fields select { width: 100%; min-width: 0; border: 1px solid #dfe7e2; border-radius: 6px; background: #fff; padding: 9px 10px; color: #435149; font: inherit; font-size: 11px; }
+.lead-field-work-form > textarea { min-height: 60px; resize: vertical; }
+.lead-field-work-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .lead-call-form h3, .lead-call-history h3 { margin: 0; color: #2c3a34; font-size: 15px; }
 .lead-call-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .lead-call-form > textarea { min-height: 60px; resize: vertical; }
@@ -607,7 +612,7 @@ input:focus-visible {
 .lead-conversion-summary h3 { margin-top: 5px; color: #245c46; }
 .lead-conversion-summary > span { color: #68786f; font-size: 12px; }
 @media (max-width: 760px) { .lead-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lead-detail-actions > * { flex: 1 1 40%; } .subscription-feature-card-main { flex-direction: column; } .subscription-feature-card-main > div:first-child { max-width: 100%; } .subscription-feature-benefits { width: 100%; border-top: 1px solid #edeaf7; border-left: 0; padding: 14px 0 0; } }
-@media (max-width: 520px) { .lead-detail-dialog { max-height: calc(100vh - 16px); } .lead-detail-heading, .lead-detail-dialog > form:first-of-type { padding-right: 14px; padding-left: 14px; } .lead-detail-fields, .lead-call-fields { grid-template-columns: 1fr; } .lead-call-form, .lead-call-history, .lead-conversion-form, .lead-conversion-summary { margin-right: 14px; margin-left: 14px; } .subscription-feature-orbit { width: 46px; height: 46px; } }
+@media (max-width: 520px) { .lead-detail-dialog { max-height: calc(100vh - 16px); } .lead-detail-heading, .lead-detail-dialog > form:first-of-type { padding-right: 14px; padding-left: 14px; } .lead-detail-fields, .lead-call-fields { grid-template-columns: 1fr; } .lead-call-form, .lead-field-work-form, .lead-call-history, .lead-conversion-form, .lead-conversion-summary { margin-right: 14px; margin-left: 14px; } .subscription-feature-orbit { width: 46px; height: 46px; } }
 .subscription-feature-center { position: relative; overflow: hidden; border: 1px solid #e6e4ff; border-radius: 20px; background: radial-gradient(ellipse at 90% 5%, rgb(117 93 235 / 15%), transparent 34%), linear-gradient(135deg, #fbfaff, #f3f4ff 52%, #fff); padding: clamp(18px, 3vw, 30px); box-shadow: 0 18px 55px rgb(56 49 120 / 8%); }
 .subscription-feature-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .subscription-feature-header h2 { margin: 5px 0; color: #282343; font: 700 clamp(20px, 3vw, 28px)/1.2 "Manrope", sans-serif; letter-spacing: -.04em; }

@@ -238,25 +238,31 @@ organization-wide sales-record management. Sales Representatives read/update
 their own records and cannot archive or reassign. Read-only Users cannot mutate
 CRM records.
 
-## Activities and tasks — adopted MVP contract
+## Activities and Tasks
 
-The Activities screen at `/activities` uses `GET /api/v1/activities`,
+Activities at `/activities` use `GET /api/v1/activities`,
 `POST /api/v1/activities`, `GET /api/v1/activities/:id`,
 `PATCH /api/v1/activities/:id`, and `DELETE /api/v1/activities/:id`.
-Requests use the shared HttpOnly session cookie and `x-organization-id`; the API verifies
-active membership and scopes records to that organization.
+The separate Tasks module at `/tasks` uses `/api/v1/tasks`. Both APIs use the
+shared HttpOnly session cookie and `x-organization-id`; the API verifies active
+membership and scopes records to that organization.
+The Tasks API has list, summary, stage, project, template, checklist, dependency,
+comment, and history routes. Tasks have their own Kanban stages and support
+subtasks and recurring schedules.
 
-Activity fields are `id`, `organizationId`, `type`, `title`, `description`,
-`status`, `priority`, `dueAt`, `completedAt`, `assignedToUserId`,
+Activity fields include `category`, meeting `durationMinutes`, `meetingType`,
+`location`, and `linkedTaskId` in addition to `id`, `organizationId`, `type`,
+`title`, `description`, `status`, `priority`, `dueAt`, `completedAt`, `assignedToUserId`,
 `relatedToType`, `relatedToId`, `createdByUserId`, `createdAt`, and
 `updatedAt`. Responses also include `assignedToName`, `relatedToName`, and
-`createdByName`. Types are `task`, `call`, `meeting`, `note`, and `email`;
+`createdByName`. Activity types are `call`, `meeting`, `note`, and `email`;
 statuses are `open`, `in_progress`, `completed`, and `cancelled`; priorities
 are `low`, `normal`, and `high`. The server controls organization, creator, and
 timestamps. A completed status sets `completedAt`; reopening clears it.
 
 The list accepts `q`, `type`, `status`, `priority`, `assignedToUserId`,
 `relatedToType`, `relatedToId`, `page`, `pageSize`, `sortBy`, and `sortOrder`.
+It also accepts `category`, `dueFrom`, and `dueTo`.
 Pagination defaults to page 1 and pageSize 25 (maximum 100). Sort fields are
 `createdAt` and `dueAt`; sort order is `asc` or `desc`. Lists return
 `{ data: [...], meta: { page, pageSize, total, totalPages } }`; single-record
@@ -274,8 +280,28 @@ Sales Representatives can read and update assigned activities and create
 activities assigned to themselves, but cannot reassign or archive; Read-only
 Users can read. Assignment changes notify the new assignee. The `/activities`
 screen supports create, edit, completion/reopening, archive, filtering, search,
-sorting, and pagination. Managers can assign or unassign active organization
-members; Representatives create activities assigned to themselves.
+sorting, and pagination.
+
+Tasks are independent records with their own Kanban stages; the board supports
+projects, templates, subtasks, checklists, dependencies, recurring schedules,
+comments, and history. Task permissions (`tasks.view`, `tasks.create`,
+`tasks.update`, `tasks.assign`, and `tasks.archive`) and field-work permissions
+are enforced per workspace role. Workspace roles can be created with
+permission subsets under their selected profile ceiling. Lead demo and
+field-work scheduling uses `POST /api/v1/leads/:id/field-work` to atomically
+create a Task assigned to the field executive and a separate meeting Activity
+linked to that Task. Scheduled meetings appear in the lead timeline; work
+appears in Tasks. Lead assignment changes are available at
+`GET /api/v1/leads/:id/assignment-history`.
+
+Tasks and Activities are independent module entitlements. Field executives
+need `tasks.create` and `field_work.schedule` to book for themselves; managers
+also need `tasks.assign` to book for another active team member. Existing
+subscription plans that include Activities receive Tasks as an available module
+through the additive module migration; Tasks is not automatically enabled for
+a workspace or its members. Apply the independent Task-domain migration with
+`npm run db:deploy` before starting the API version that uses the new Task
+tables.
 
 ## Automation — owner-approved MVP
 
@@ -291,15 +317,15 @@ Only Owners, Admins, and Sales Managers can create, pause, resume, or archive
 rules, following the approved interim role matrix.
 
 A rule supports one trigger (`lead_created` or `lead_status_changed`) and one
-action: create a linked `task` activity. A status-change trigger requires a
-lead status. The activity title can contain `{{leadName}}`; the task uses the
-configured priority and due offset (0–365 days), is assigned to the lead owner,
-and is linked to that lead. Each rule runs at most once per lead. Lead writes,
+action: create a linked Task. A status-change trigger requires a lead status.
+The task title can contain `{{leadName}}`; the task uses the configured
+priority and due offset (0–365 days), is assigned to the lead owner, and is
+linked to that lead. Each rule runs at most once per lead. Lead writes,
 generated tasks, and successful run records share one database transaction, so
 an automation failure rolls back the triggering lead write as well.
 Run history is available per rule and the UI displays the latest 50 successful
 runs. If a generated task is assigned to another member, that member receives
-an activity assignment notification in the same transaction.
+a task assignment notification in the same transaction.
 
 This MVP uses synchronous lead-created and lead-status-changed triggers and
 creates linked tasks. Run history stores successful executions only. Delete

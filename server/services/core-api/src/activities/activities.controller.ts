@@ -16,28 +16,33 @@ import {
 } from "@nestjs/common";
 import { HttpRequest } from "../common/http.types.js";
 import { requireRecordArchive, requireRecordWrite } from "../auth/record-permissions.js";
+import { hasWorkspaceModule, hasWorkspacePermission, requireWorkspaceModule, requireWorkspacePermission, type WorkspacePermission } from "../auth/workspace-permissions.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
-const types = ["task", "call", "meeting", "note", "email"] as const;
+const types = ["call", "meeting", "note", "email"] as const;
+const categories = ["general", "follow_up", "demo", "field_visit", "lead_verification", "customer_meeting", "other"] as const;
+const fieldWorkCategories = ["DEMO", "FIELD_VISIT", "LEAD_VERIFICATION", "CUSTOMER_MEETING"] as const;
 const statuses = ["open", "in_progress", "completed", "cancelled"] as const;
 const priorities = ["low", "normal", "high"] as const;
 const relatedTypes = ["lead", "contact", "company", "deal"] as const;
 const sortFields = ["createdAt", "dueAt"] as const;
 const sortOrders = ["asc", "desc"] as const;
-const managers = new Set(["owner", "admin", "sales_manager"]);
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type ActivityTypeValue = (typeof types)[number];
 type ActivityStatusValue = (typeof statuses)[number];
 type ActivityPriorityValue = (typeof priorities)[number];
 type RelatedTypeValue = (typeof relatedTypes)[number];
 type ActivityFields = {
-  type?: "TASK" | "CALL" | "MEETING" | "NOTE" | "EMAIL";
+  type?: "CALL" | "MEETING" | "NOTE" | "EMAIL";
+  category?: "GENERAL" | "FOLLOW_UP" | "DEMO" | "FIELD_VISIT" | "LEAD_VERIFICATION" | "CUSTOMER_MEETING" | "OTHER" | null;
   title?: string;
   description?: string | null;
   status?: "OPEN" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   priority?: "LOW" | "NORMAL" | "HIGH";
   dueAt?: Date | null;
+  durationMinutes?: number | null;
+  meetingType?: string | null;
+  location?: string | null;
   completedAt?: Date | null;
   assignedToUserId?: string | null;
   relatedToType?: "LEAD" | "CONTACT" | "COMPANY" | "DEAL" | null;
@@ -62,11 +67,22 @@ export class ActivitiesController {
     @Query("pageSize") pageSizeValue?: string,
     @Query("sortBy") sortByValue?: string,
     @Query("sortOrder") sortOrderValue?: string,
+    @Query("dueFrom") dueFromValue?: string,
+    @Query("dueTo") dueToValue?: string,
+    @Query("category") categoryValue?: string,
   ) {
     const { organizationId, userId } = this.context(request);
     if (query && query.length > 120) throw this.invalid("q must be at most 120 characters");
     const { page, pageSize } = this.pagination(pageValue, pageSizeValue);
     const type = typeValue ? this.enumValue(typeValue, types, "type") : undefined;
+    const category = categoryValue ? this.categoryValue(categoryValue) : undefined;
+    if (type) this.requireActivityPermission(request, "view", category);
+    else {
+      requireWorkspaceModule(request, "activities");
+      requireWorkspacePermission(request, "activities.view");
+    }
+    const excludeFieldWork = !hasWorkspaceModule(request, "tasks")
+      || Boolean(request.workspacePermissions && !hasWorkspacePermission(request, "field_work.view"));
     const status = statusValue ? this.enumValue(statusValue, statuses, "status") : undefined;
     const priority = priorityValue ? this.enumValue(priorityValue, priorities, "priority") : undefined;
     const relatedToType = relatedToTypeValue
@@ -74,6 +90,9 @@ export class ActivitiesController {
       : undefined;
     const relatedToId = relatedToIdValue ? this.uuid(relatedToIdValue, "relatedToId") : undefined;
     if (relatedToId && !relatedToType) throw this.invalid("relatedToId requires relatedToType");
+    const dueFrom = dueFromValue ? this.dateValue(dueFromValue, "dueFrom") : null;
+    const dueTo = dueToValue ? this.dateValue(dueToValue, "dueTo") : null;
+    if (dueFrom && dueTo && dueFrom > dueTo) throw this.invalid("dueFrom must be earlier than or equal to dueTo");
 
     const sortBy = sortByValue ?? "dueAt";
     const sortOrder = sortOrderValue ?? "asc";
@@ -101,13 +120,18 @@ export class ActivitiesController {
       archivedAt: null,
       ...(request.organizationRole === "sales_rep" ? { assignedToUserId: userId } : {}),
       ...(assignedFilter !== undefined ? { assignedToUserId: assignedFilter } : {}),
-      ...(type ? { type: type.toUpperCase() as "TASK" | "CALL" | "MEETING" | "NOTE" | "EMAIL" } : {}),
+      ...(type ? { type: type.toUpperCase() as "CALL" | "MEETING" | "NOTE" | "EMAIL" } : { type: { not: "TASK" as const } }),
+      ...(category ? { category } : {}),
+      ...((excludeFieldWork || request.workspacePermissions && !hasWorkspacePermission(request, "field_work.view"))
+        ? { AND: [{ OR: [{ category: null }, { category: { notIn: [...fieldWorkCategories] } }] }] }
+        : {}),
       ...(status ? { status: status.toUpperCase() as "OPEN" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" } : {}),
       ...(priority ? { priority: priority.toUpperCase() as "LOW" | "NORMAL" | "HIGH" } : {}),
       ...(relatedToType ? {
         relatedToType: relatedToType.toUpperCase() as "LEAD" | "CONTACT" | "COMPANY" | "DEAL",
         ...(relatedToId ? { relatedToId } : {}),
       } : {}),
+      ...(dueFrom || dueTo ? { dueAt: { ...(dueFrom ? { gte: dueFrom } : {}), ...(dueTo ? { lte: dueTo } : {}) } } : {}),
       ...(search ? {
         OR: [
           { title: { contains: search, mode: "insensitive" as const } },
@@ -138,19 +162,29 @@ export class ActivitiesController {
 
   @Post()
   async create(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
     const { organizationId, userId } = this.context(request);
     const type = this.enumValue(body?.type, types, "type");
     const status = this.enumValue(body?.status ?? "open", statuses, "status");
     const priority = this.enumValue(body?.priority ?? "normal", priorities, "priority");
     const title = this.requiredText(body?.title, "title", 160);
+    const category = "category" in body
+      ? this.categoryValue(body.category)
+      : null;
+    this.requireActivityPermission(request, "create", category);
+    if (category && fieldWorkCategories.includes(category as (typeof fieldWorkCategories)[number])) {
+      throw this.invalid("Use the lead field-work scheduling endpoint to create demos and visits");
+    }
     const fields = {
       type: type.toUpperCase() as NonNullable<ActivityFields["type"]>,
+      category,
       title,
       description: this.optionalText(body?.description, "description", 5000),
       status: status.toUpperCase() as NonNullable<ActivityFields["status"]>,
       priority: priority.toUpperCase() as NonNullable<ActivityFields["priority"]>,
       dueAt: this.dateValue(body?.dueAt, "dueAt"),
+      durationMinutes: this.durationValue(body?.durationMinutes),
+      meetingType: this.optionalText(body?.meetingType, "meetingType", 64),
+      location: this.optionalText(body?.location, "location", 500),
       completedAt: status === "completed" ? new Date() : null,
       ...this.relatedFields(body),
     };
@@ -160,12 +194,10 @@ export class ActivitiesController {
     let assignedToUserId: string | null = userId;
     if ("assignedToUserId" in (body ?? {})) {
       const requestedAssignee = body.assignedToUserId;
-      if (request.organizationRole === "sales_rep" && requestedAssignee !== userId) {
-        throw new ForbiddenException({ code: "forbidden", message: "Sales representatives can assign activities only to themselves" });
-      }
       assignedToUserId = requestedAssignee === null
         ? null
         : this.uuid(requestedAssignee, "assignedToUserId");
+      if (assignedToUserId !== userId) this.requireAssignmentPermission(request, "activity");
     }
     if (assignedToUserId) await this.validateAssignee(organizationId, assignedToUserId);
     await this.validateRelated(organizationId, relatedType, relatedId);
@@ -200,7 +232,7 @@ export class ActivitiesController {
 
   @Patch("bulk")
   async bulkUpdate(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
+    if (!request.workspacePermissions) requireRecordWrite(request);
     const { organizationId, userId } = this.context(request);
     const ids = this.ids(body?.ids);
     const patch: ActivityFields = {};
@@ -210,7 +242,6 @@ export class ActivitiesController {
       patch.completedAt = status === "completed" ? new Date() : null;
     }
     if ("assignedToUserId" in (body ?? {})) {
-      this.requireAssignmentPermission(request);
       const assignee = body.assignedToUserId === null ? null : this.uuid(body.assignedToUserId, "assignedToUserId");
       if (assignee) await this.validateAssignee(organizationId, assignee);
       patch.assignedToUserId = assignee;
@@ -220,9 +251,18 @@ export class ActivitiesController {
     await this.prisma.$transaction(async (tx) => {
       const existing = await tx.activity.findMany({
         where: { organizationId, archivedAt: null, id: { in: ids }, ...ownerFilter },
-        select: { id: true, title: true, assignedToUserId: true },
+        select: { id: true, title: true, type: true, category: true, status: true, assignedToUserId: true },
       });
       if (existing.length !== ids.length) throw new NotFoundException({ code: "not_found", message: "One or more selected activities are unavailable" });
+      if (existing.some((item) => item.type === "TASK")) throw new NotFoundException({ code: "not_found", message: "One or more selected activities are unavailable" });
+      if (existing.some((item) => this.isFieldWorkCategory(item.category))) requireWorkspaceModule(request, "tasks");
+      if (existing.some((item) => !this.isFieldWorkCategory(item.category))) requireWorkspaceModule(request, "activities");
+      if (existing.some((item) => this.isFieldWorkCategory(item.category))) requireWorkspacePermission(request, "field_work.update");
+      if (existing.some((item) => !this.isFieldWorkCategory(item.category))) requireWorkspacePermission(request, "activities.update");
+      if ("assignedToUserId" in (body ?? {})) {
+        if (existing.some((item) => this.isFieldWorkCategory(item.category))) this.requireAssignmentPermission(request, "task");
+        if (existing.some((item) => !this.isFieldWorkCategory(item.category))) this.requireAssignmentPermission(request, "activity");
+      }
       await tx.activity.updateMany({ where: { organizationId, archivedAt: null, id: { in: ids }, ...ownerFilter }, data: patch });
       if (patch.assignedToUserId) {
         const notifications = existing
@@ -236,13 +276,19 @@ export class ActivitiesController {
 
   @Delete("bulk")
   async bulkArchive(@Req() request: HttpRequest, @Body() body: Record<string, unknown>) {
-    requireRecordArchive(request);
-    const { organizationId } = this.context(request);
+    if (!request.workspacePermissions) requireRecordArchive(request);
+    const { organizationId, userId } = this.context(request);
     const ids = this.ids(body?.ids);
     const archivedCount = await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.activity.count({ where: { organizationId, archivedAt: null, id: { in: ids } } });
-      if (existing !== ids.length) throw new NotFoundException({ code: "not_found", message: "One or more selected activities are unavailable" });
-      return (await tx.activity.updateMany({ where: { organizationId, archivedAt: null, id: { in: ids } }, data: { archivedAt: new Date() } })).count;
+      const ownerFilter = request.organizationRole === "sales_rep" ? { assignedToUserId: userId } : {};
+      const existing = await tx.activity.findMany({ where: { organizationId, archivedAt: null, id: { in: ids }, ...ownerFilter }, select: { id: true, type: true, category: true } });
+      if (existing.length !== ids.length) throw new NotFoundException({ code: "not_found", message: "One or more selected activities are unavailable" });
+      if (existing.some((item) => item.type === "TASK")) throw new NotFoundException({ code: "not_found", message: "One or more selected activities are unavailable" });
+      if (existing.some((item) => this.isFieldWorkCategory(item.category))) requireWorkspaceModule(request, "tasks");
+      if (existing.some((item) => !this.isFieldWorkCategory(item.category))) requireWorkspaceModule(request, "activities");
+      if (existing.some((item) => this.isFieldWorkCategory(item.category))) requireWorkspacePermission(request, "field_work.update");
+      if (existing.some((item) => !this.isFieldWorkCategory(item.category))) requireWorkspacePermission(request, "activities.archive");
+      return (await tx.activity.updateMany({ where: { organizationId, archivedAt: null, id: { in: ids }, ...ownerFilter }, data: { archivedAt: new Date() } })).count;
     });
     return { data: { archivedCount } };
   }
@@ -259,29 +305,38 @@ export class ActivitiesController {
       },
       include: this.relations(),
     });
-    if (!activity) throw new NotFoundException({ code: "not_found", message: "Activity not found" });
+    if (!activity || activity.type === "TASK") throw new NotFoundException({ code: "not_found", message: "Activity not found" });
+    this.requireActivityPermission(request, "view", activity.category);
     const relatedNames = await this.relatedNames(organizationId, [activity]);
     return { data: this.present(activity, relatedNames) };
   }
 
   @Patch(":id")
   async update(@Req() request: HttpRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
-    requireRecordWrite(request);
-    if ("assignedToUserId" in (body ?? {})) this.requireAssignmentPermission(request);
     const { organizationId, userId } = this.context(request);
     const ownerFilter = request.organizationRole === "sales_rep" ? { assignedToUserId: userId } : {};
     const where = { id, organizationId, archivedAt: null, ...ownerFilter };
     const existing = await this.prisma.activity.findFirst({
       where,
-      select: { completedAt: true, assignedToUserId: true, title: true, status: true, createdByUserId: true },
+      select: { type: true, category: true, completedAt: true, dueAt: true, assignedToUserId: true, title: true, status: true, createdByUserId: true },
     });
-    if (!existing) throw new NotFoundException({ code: "not_found", message: "Activity not found" });
+    if (!existing || existing.type === "TASK") throw new NotFoundException({ code: "not_found", message: "Activity not found" });
+    this.requireActivityPermission(request, "update", existing.category);
+    if ("assignedToUserId" in (body ?? {})) {
+      this.requireAssignmentPermission(request, this.isFieldWorkCategory(existing.category) ? "task" : "activity");
+    }
 
     const patch: ActivityFields = {};
     if ("type" in (body ?? {})) {
-      patch.type = this.enumValue(body.type, types, "type").toUpperCase() as ActivityFields["type"];
+      const newType = this.enumValue(body.type, types, "type");
+      if (newType !== existing.type.toLowerCase()) this.requireActivityPermission(request, "create", existing.category);
+      patch.type = newType.toUpperCase() as ActivityFields["type"];
     }
     if ("title" in (body ?? {})) patch.title = this.requiredText(body.title, "title", 160);
+    if ("category" in (body ?? {}))     patch.category = this.categoryValue(body.category);
+    if ("category" in (body ?? {})) {
+      this.requireActivityPermission(request, "update", patch.category);
+    }
     if ("description" in (body ?? {})) patch.description = this.optionalText(body.description, "description", 5000);
     if ("status" in (body ?? {})) {
       const status = this.enumValue(body.status, statuses, "status");
@@ -292,6 +347,9 @@ export class ActivitiesController {
       patch.priority = this.enumValue(body.priority, priorities, "priority").toUpperCase() as ActivityFields["priority"];
     }
     if ("dueAt" in (body ?? {})) patch.dueAt = this.dateValue(body.dueAt, "dueAt");
+    if ("durationMinutes" in (body ?? {})) patch.durationMinutes = this.durationValue(body.durationMinutes);
+    if ("meetingType" in (body ?? {})) patch.meetingType = this.optionalText(body.meetingType, "meetingType", 64);
+    if ("location" in (body ?? {})) patch.location = this.optionalText(body.location, "location", 500);
 
     const hasRelatedField = "relatedToType" in (body ?? {}) || "relatedToId" in (body ?? {});
     if (hasRelatedField) {
@@ -352,10 +410,16 @@ export class ActivitiesController {
 
   @Delete(":id")
   async archive(@Req() request: HttpRequest, @Param("id") id: string) {
-    requireRecordArchive(request);
-    const { organizationId } = this.context(request);
+    const { organizationId, userId } = this.context(request);
+    const ownerFilter = request.organizationRole === "sales_rep" ? { assignedToUserId: userId } : {};
+    const existing = await this.prisma.activity.findFirst({
+      where: { id, organizationId, archivedAt: null, ...ownerFilter },
+      select: { type: true, category: true },
+    });
+    if (!existing || existing.type === "TASK") throw new NotFoundException({ code: "not_found", message: "Activity not found" });
+    this.requireActivityPermission(request, "archive", existing.category);
     const result = await this.prisma.activity.updateMany({
-      where: { id, organizationId, archivedAt: null },
+      where: { id, organizationId, archivedAt: null, ...ownerFilter },
       data: { archivedAt: new Date() },
     });
     if (result.count === 0) throw new NotFoundException({ code: "not_found", message: "Activity not found" });
@@ -408,11 +472,16 @@ export class ActivitiesController {
       id: string;
       organizationId: string;
       type: string;
+      category: string | null;
       title: string;
       description: string | null;
       status: string;
       priority: string;
       dueAt: Date | null;
+      durationMinutes: number | null;
+      meetingType: string | null;
+      location: string | null;
+      linkedTaskId: string | null;
       completedAt: Date | null;
       assignedToUserId: string | null;
       relatedToType: string | null;
@@ -429,11 +498,16 @@ export class ActivitiesController {
       id: activity.id,
       organizationId: activity.organizationId,
       type: activity.type.toLowerCase(),
+      category: activity.category?.toLowerCase() ?? null,
       title: activity.title,
       description: activity.description,
       status: activity.status.toLowerCase(),
       priority: activity.priority.toLowerCase(),
       dueAt: activity.dueAt?.toISOString() ?? null,
+      durationMinutes: activity.durationMinutes,
+      meetingType: activity.meetingType,
+      location: activity.location,
+      linkedTaskId: activity.linkedTaskId,
       completedAt: activity.completedAt?.toISOString() ?? null,
       assignedToUserId: activity.assignedToUserId,
       assignedToName: activity.assignee?.user.name ?? null,
@@ -486,10 +560,40 @@ export class ActivitiesController {
     };
   }
 
-  private requireAssignmentPermission(request: HttpRequest) {
-    if (!request.organizationRole || !managers.has(request.organizationRole)) {
-      throw new ForbiddenException({ code: "forbidden", message: "Your organization role cannot assign activities" });
+  private requireActivityPermission(
+    request: HttpRequest,
+    action: "view" | "create" | "update" | "archive",
+    category?: string | null,
+  ) {
+    const fieldWork = this.isFieldWorkCategory(category);
+    requireWorkspaceModule(request, fieldWork ? "tasks" : "activities");
+    const family = fieldWork ? "field_work" : "activities";
+    const permission = `${family}.${family === "field_work" && action === "archive" ? "update" : action}` as WorkspacePermission;
+    requireWorkspacePermission(request, permission);
+    if (!request.workspacePermissions && (action === "create" || action === "update")) {
+      requireRecordWrite(request);
     }
+    if (!request.workspacePermissions && action === "archive") requireRecordArchive(request);
+  }
+
+  private requireAssignmentPermission(request: HttpRequest, type: "task" | "activity" = "activity") {
+    requireWorkspacePermission(request, type === "task" ? "tasks.assign" : "activities.assign");
+  }
+
+  private categoryValue(value: unknown): ActivityFields["category"] {
+    if (value === null || value === undefined || value === "") return null;
+    return this.enumValue(value, categories, "category").toUpperCase() as NonNullable<ActivityFields["category"]>;
+  }
+
+  private durationValue(value: unknown): number | null {
+    if (value === null || value === undefined || value === "") return null;
+    const minutes = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) throw this.invalid("durationMinutes must be between 5 and 480");
+    return minutes;
+  }
+
+  private isFieldWorkCategory(category: string | null | undefined) {
+    return fieldWorkCategories.includes(category as (typeof fieldWorkCategories)[number]);
   }
 
   private ids(value: unknown) {

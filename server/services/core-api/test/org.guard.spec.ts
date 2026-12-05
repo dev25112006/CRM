@@ -192,7 +192,7 @@ describe("OrgGuard", () => {
   });
 
   it("uses the workspace module entitlement snapshot to block modules that are not enabled", async () => {
-    const request = { headers: { "x-organization-id": "org-a" }, params: {}, path: "/api/v1/activities", userId: "user-a" };
+    const request = { headers: { "x-organization-id": "org-a" }, params: {}, path: "/api/v1/tasks", userId: "user-a" };
     const prisma = {
       membership: { findFirst: async () => ({
         organizationId: "org-a", role: "OWNER", enabledModules: null,
@@ -203,6 +203,46 @@ describe("OrgGuard", () => {
     await assert.rejects(guard.canActivate(makeContext(request) as never), (error: unknown) =>
       error instanceof ForbiddenException && (error.getResponse() as { code?: string }).code === "module_disabled",
     );
+  });
+
+  it("allows Tasks without Activities when Tasks is independently enabled", async () => {
+    const request = { headers: { "x-organization-id": "org-a" }, params: {}, path: "/api/v1/tasks", userId: "user-a" };
+    const guard = new OrgGuard({
+      membership: { findFirst: async () => ({
+        organizationId: "org-a",
+        role: "OWNER",
+        enabledModules: null,
+        organization: {
+          status: "ACTIVE",
+          subscriptionStatus: "ACTIVE",
+          subscriptionEndsAt: new Date(Date.now() + 60_000),
+          enabledModules: ["tasks"],
+        },
+      }) },
+    } as never);
+
+    assert.equal(await guard.canActivate(makeContext(request) as never), true);
+    assert.deepEqual(request.enabledModules, ["tasks", "subscription"]);
+  });
+
+  it("leaves shared activity endpoints to enforce the record-specific Tasks or Activities module", async () => {
+    const request = { headers: { "x-organization-id": "org-a" }, params: {}, path: "/api/v1/activities", userId: "user-a" };
+    const guard = new OrgGuard({
+      membership: { findFirst: async () => ({
+        organizationId: "org-a",
+        role: "OWNER",
+        enabledModules: null,
+        organization: {
+          status: "ACTIVE",
+          subscriptionStatus: "ACTIVE",
+          subscriptionEndsAt: new Date(Date.now() + 60_000),
+          enabledModules: ["tasks"],
+        },
+      }) },
+    } as never);
+
+    assert.equal(await guard.canActivate(makeContext(request) as never), true);
+    assert.deepEqual(request.enabledModules, ["tasks", "subscription"]);
   });
 
   it("restricts employee API access to their assigned workspace modules and always hides Team", async () => {

@@ -12,7 +12,7 @@ const notificationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 const sample: Notification = {
   id: notificationId, type: "activity_assigned", title: "Activity assigned to you", body: "Follow up",
-  activityId: notificationId, resourceId: null, readAt: null, createdAt: "2026-10-30T12:00:00.000Z",
+  activityId: notificationId, taskId: null, resourceId: null, readAt: null, createdAt: "2026-10-30T12:00:00.000Z",
 };
 
 class RecordingRepository implements NotificationRepository {

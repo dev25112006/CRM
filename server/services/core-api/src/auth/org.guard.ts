@@ -31,6 +31,7 @@ export class OrgGuard implements CanActivate {
         organizationId: true,
         role: true,
         enabledModules: true,
+        customRole: { select: { permissions: true } },
         organization: {
           select: {
             status: true,
@@ -55,6 +56,10 @@ export class OrgGuard implements CanActivate {
     }
     request.orgId = membership.organizationId;
     request.organizationRole = membership.role.toLowerCase() as HttpRequest["organizationRole"];
+    request.workspacePermissions = Array.isArray(membership.customRole?.permissions)
+      && membership.customRole.permissions.every((permission): permission is string => typeof permission === "string")
+      ? membership.customRole.permissions
+      : undefined;
     // The organization list is the effective entitlement snapshot. It is
     // synchronized from the plan when a subscription changes, and may also
     // be explicitly adjusted by a platform administrator for this workspace.
@@ -86,7 +91,7 @@ export class OrgGuard implements CanActivate {
       ["vendors", ["/vendors"]],
       ["billing-invoicing", ["/invoicing"]],
       ["deals", ["/deals", "/pipelines"]],
-      ["activities", ["/activities"]],
+      ["tasks", ["/tasks"]],
       ["team", ["/organizations/members", "/organizations/membership-requests", "/organizations/join-code"]],
       ["automation", ["/automations"]],
       ["email", ["/emails"]],

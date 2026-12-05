@@ -29,8 +29,9 @@ Follow [`render.md`](render.md) with these changes introduced by the migration:
 - New optional variables (defaults are correct for this shape):
   `GATEWAY_PORT`, `NOTIFICATION_SERVICE_PORT`, `CORE_API_URL`,
   `CORE_API_TIMEOUT_MS`, `GATEWAY_UPSTREAM_TIMEOUT_MS`, `NOTIFICATION_DB_POOL_MAX`.
-- Connection budget: core API Prisma pool plus up to `NOTIFICATION_DB_POOL_MAX`
-  (default 5) connections to Supabase. Check your pooler limits.
+- Connection budget: core API Prisma pool (maximum 5) plus up to
+  `NOTIFICATION_DB_POOL_MAX` (default 5) connections to Supabase. Check your
+  pooler limits.
 
 ## B. Separate services (containers)
 
