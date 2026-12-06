@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { crmApiFetch } from '../../lib/api-client';
@@ -93,5 +93,49 @@ describe('AuthForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
     expect(password.type).toBe('text');
     expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
+  });
+
+  it('lets the user choose an active device to sign out and retry login', async () => {
+    const apiFetch = vi.mocked(crmApiFetch);
+    apiFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        text: async () => JSON.stringify({
+          error: {
+            code: 'device_limit_reached',
+            message: 'This plan allows 2 active devices. Sign out one to continue.',
+            details: {
+              devices: [{
+                sessionId: '11111111-1111-4111-8111-111111111111',
+                deviceLabel: 'Chrome on Windows',
+                lastSeenAt: '2026-12-01T10:00:00.000Z',
+              }],
+            },
+          },
+        }),
+      } as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        text: async () => JSON.stringify({ error: { code: 'not_found', message: 'That device session is no longer active.' } }),
+      } as Response);
+
+    render(<AuthForm mode="signin" />);
+    fireEvent.change(await screen.findByLabelText('Work email'), { target: { value: 'owner@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
+    fireEvent.submit(screen.getByRole('button', { name: /Sign in to LeadPilot/ }).closest('form')!);
+
+    const signOutButton = await screen.findByRole('button', { name: /Sign out Chrome on Windows/ });
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign out one to continue.');
+    fireEvent.click(signOutButton);
+
+    await waitFor(() => expect(apiFetch).toHaveBeenNthCalledWith(2, '/auth/login', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'owner@example.com',
+        password: 'password123',
+        rememberMe: false,
+        revokeDeviceSessionId: '11111111-1111-4111-8111-111111111111',
+      }),
+    })));
   });
 });

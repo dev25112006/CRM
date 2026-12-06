@@ -25,6 +25,7 @@ import { Public } from "./public.decorator.js";
 import { AuthEmailService } from "./email.service.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { TenantProvisioningService } from "../provisioning/tenant-provisioning.service.js";
+import { getConfiguredPlatformAdminEmails } from "./platform-admin.guard.js";
 
 const SIGNUP_OTP_LIFETIME_MS = 10 * 60 * 1000;
 const SESSION_COOKIE = "myr_session";
@@ -227,7 +228,7 @@ export class AuthController {
   @Public()
   @Post("login")
   async login(
-    @Body() body: { email?: unknown; password?: unknown; rememberMe?: unknown },
+    @Body() body: { email?: unknown; password?: unknown; rememberMe?: unknown; revokeDeviceSessionId?: unknown },
     @Req() request: HttpRequest,
     @Res({ passthrough: true }) response: CookieResponse,
   ) {
@@ -302,6 +303,34 @@ export class AuthController {
         // Return a supported scalar instead of PostgreSQL's `void` lock result;
         // Prisma's PostgreSQL adapter cannot deserialize `void` from $queryRaw.
         await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${user.id}, 0)) IS NULL AS acquired`;
+        if (body.revokeDeviceSessionId !== undefined) {
+          if (!restrictionEnabled || !planLimit) {
+            throw new BadRequestException({ code: "validation_error", message: "Device sign-out is not available for this account" });
+          }
+          if (typeof body.revokeDeviceSessionId !== "string") {
+            throw new BadRequestException({ code: "validation_error", message: "Choose a valid active device" });
+          }
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.revokeDeviceSessionId)) {
+            throw new BadRequestException({ code: "validation_error", message: "Choose a valid active device" });
+          }
+          const selectedSession = await transaction.session.findFirst({
+            where: { id: body.revokeDeviceSessionId, userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } },
+            select: { deviceHash: true },
+          });
+          if (!selectedSession) throw new NotFoundException({ code: "not_found", message: "That device session is no longer active. Try signing in again." });
+          if (selectedSession.deviceHash === deviceHash) {
+            throw new BadRequestException({ code: "validation_error", message: "Choose a different device to sign out" });
+          }
+          await transaction.session.updateMany({
+            where: {
+              userId: user.id,
+              deviceHash: selectedSession.deviceHash,
+              revokedAt: null,
+              expiresAt: { gt: new Date() },
+            },
+            data: { revokedAt: new Date() },
+          });
+        }
         if (restrictionEnabled && planLimit) {
           const existingDevice = await transaction.session.count({ where: { userId: user.id, deviceHash, revokedAt: null, expiresAt: { gt: new Date() } } });
           if (!existingDevice) {
@@ -312,7 +341,27 @@ export class AuthController {
               FROM "sessions" WHERE "user_id" = ${user.id}::uuid AND "revoked_at" IS NULL AND "expires_at" > now()
             `;
             if (Number(usage?.active_devices ?? 0) >= planLimit) {
-              throw new ConflictException({ code: "device_limit_reached", message: `This plan allows ${planLimit} active device(s) per user. Sign out another device, then try again.`, maxDevices: planLimit });
+              const activeSessions = await transaction.session.findMany({
+                where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } },
+                select: { id: true, deviceHash: true, deviceLabel: true, lastSeenAt: true },
+                orderBy: { lastSeenAt: "desc" },
+              });
+              const devices = new Map<string, { sessionId: string; deviceLabel: string; lastSeenAt: string }>();
+              for (const activeSession of activeSessions) {
+                const key = activeSession.deviceHash ?? "legacy-unknown-device";
+                if (!devices.has(key)) {
+                  devices.set(key, {
+                    sessionId: activeSession.id,
+                    deviceLabel: activeSession.deviceLabel ?? "Unknown device",
+                    lastSeenAt: activeSession.lastSeenAt.toISOString(),
+                  });
+                }
+              }
+              throw new ConflictException({
+                code: "device_limit_reached",
+                message: `This plan allows ${planLimit} active device(s) per user. Sign out one of these devices to continue.`,
+                details: { maxDevices: planLimit, devices: [...devices.values()] },
+              });
             }
           }
         }
@@ -334,13 +383,12 @@ export class AuthController {
       ...(body.rememberMe === true ? { expires: session.expiresAt } : {}),
     });
     response.cookie(DEVICE_COOKIE, deviceToken, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: new Date(Date.now() + DEVICE_COOKIE_LIFETIME_MS) });
-    const configuredPlatformEmail = process.env.PLATFORM_ADMIN_EMAIL?.trim().toLowerCase()
-      ?? process.env.PLATFORM_ADMIN_EMAILS?.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean)[0]
-      ?? (process.env.NODE_ENV !== "production" ? "admin@myrcrm.local" : "");
+    const configuredPlatformEmails = getConfiguredPlatformAdminEmails();
     return {
       user: { id: user.id, email: user.email, name: user.name },
       organization: activeMembership ? { id: activeMembership.organization.id, name: activeMembership.organization.name, role: String(activeMembership.role ?? "OWNER").toLowerCase() } : undefined,
-      isPlatformAdmin: user.email.toLowerCase() === configuredPlatformEmail,
+      isPlatformAdmin: configuredPlatformEmails.size === 1
+        && configuredPlatformEmails.has(user.email.toLowerCase()),
       expiresAt: session.expiresAt.toISOString(),
     };
   }

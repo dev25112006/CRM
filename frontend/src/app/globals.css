@@ -2177,6 +2177,9 @@ td:first-child strong {
 .premium-auth-submit:hover { background: linear-gradient(105deg, #6446e0, #2f70cf); box-shadow: 0 14px 25px rgb(86 90 218 / 24%); }
 .premium-auth-switch { margin-top: 17px; color: #777693; font-size: 10px; line-height: 1.65; }
 .premium-auth-switch a { color: #6950ec; }
+.auth-device-choices { display: grid; gap: 7px; margin-top: 3px; }
+.auth-device-choice { width: 100%; height: auto; min-height: 38px; justify-content: flex-start; padding: 8px 11px; font-size: 10px; line-height: 1.45; text-align: left; white-space: normal; }
+.auth-device-choice:disabled { cursor: wait; opacity: .65; }
 .premium-auth-footnote { margin-top: 22px; color: #9291a8; font-size: 8px; }
 .premium-auth-security { display: flex; align-items: center; gap: 10px; margin-top: 29px; border: 1px solid #e6e1ff; border-radius: 10px; background: rgb(250 249 255 / 90%); padding: 10px 12px; }
 .premium-auth-lock { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; background: #f0edff; color: #7155f2; }

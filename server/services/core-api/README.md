@@ -67,7 +67,10 @@ enabled in production. The API stores only the SHA-256 session digest and accept
 that cookie for protected requests; the raw session token is never returned in
 JSON or stored in browser storage. Unsafe requests with an Origin header must
 match `WEB_ORIGIN`, and production cookie-authenticated mutations require the
-expected Origin. Password reset by email remains disabled and the request
+expected Origin. When a plan's active-device limit is reached, a valid login
+response includes safe device labels and session IDs; retrying with
+`revokeDeviceSessionId` signs out that device and creates the new session
+atomically. Password reset by email remains disabled and the request
 endpoint returns an unavailable response. Existing reset
 tokens, if any, remain one-use values stored only as SHA-256 digests; successful
 resets revoke every existing session for that user.
