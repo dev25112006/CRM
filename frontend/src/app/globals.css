@@ -8550,6 +8550,16 @@ body {
   .control-panel-content { width: calc(100% - 24px); }
 }
 
+@media (max-width: 420px) {
+  .control-panel-header .brand-partner-logo {
+    width: clamp(100px, 30vw, 120px);
+  }
+
+  .control-panel-header-actions .control-panel-live {
+    display: none;
+  }
+}
+
 /* Let the CRM overview use the width freed by the collapsible workspace rail. */
 .workspace-overview {
   min-width: 0;
@@ -9113,6 +9123,51 @@ span[class*="type-pill"] { font-size: var(--type-meta) !important; }
 .billing-invoice-preview-table th { color: #777991; font-size: 9px; letter-spacing: .05em; }
 .billing-invoice-preview-table small { display: block; margin-top: 3px; color: #777991; font-size: 9px; }
 .billing-invoice-preview-totals { display: grid; width: min(100%, 420px); gap: 0; margin: 20px 0 0 auto; }
+
+@media (min-width: 601px) and (max-width: 850px) {
+  .app-shell .topbar {
+    min-width: 0;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .app-shell .breadcrumbs {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .app-shell .breadcrumbs strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-shell .topbar-actions {
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 7px;
+  }
+
+  .app-shell .global-search-root .search-box {
+    width: 34px;
+  }
+
+  .app-shell .workspace-auto-refresh-label,
+  .app-shell .topbar .profile-button .profile-copy {
+    display: none;
+  }
+
+  .app-shell .topbar .profile-button {
+    min-height: 40px;
+    padding: 1px;
+  }
+
+  .app-shell .topbar .profile-button .avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
 .billing-invoice-preview-totals > div { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid #f0eff5; padding: 8px 0; font-size: 11px; }
 .billing-invoice-preview-totals dt,
 .billing-invoice-preview-totals dd { margin: 0; }
@@ -9138,4 +9193,30 @@ span[class*="type-pill"] { font-size: var(--type-meta) !important; }
   .billing-inline-payment-form .billing-form-grid { grid-template-columns: 1fr; }
   .billing-inline-payment-form > footer { flex-direction: column-reverse; }
   .billing-inline-payment-form > footer .button { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 600px) {
+  .app-shell .pipeline-visualization-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .app-shell .pipeline-pie-3d {
+    width: min(136px, 100%);
+  }
+
+  .app-shell .pipeline-bars-view {
+    min-width: 0;
+  }
+
+  .app-shell .pipeline-bars-axis,
+  .app-shell .pipeline-bar-row {
+    grid-template-columns: 58px minmax(0, 1fr) max-content;
+    gap: 6px;
+  }
+
+  .app-shell .pipeline-bars-axis,
+  .app-shell .pipeline-bars-axis i {
+    font-size: 8px;
+  }
 }

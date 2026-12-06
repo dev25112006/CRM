@@ -2163,3 +2163,82 @@ html[data-color-mode="dark"] .app-shell :is(
 ) :is(h1, h2, h3, strong, label, p, span, small, li) {
   color: #e8ebf3;
 }
+
+html[data-color-mode="dark"] .control-panel-page {
+  color-scheme: dark;
+  --ui-ink: #e8ebf3;
+  --ui-muted: #a4aec0;
+  --ui-line: #292d38;
+  --glass-fill: #14161c;
+  --glass-shadow: 0 18px 48px rgb(0 0 0 / 22%), 0 3px 12px rgb(0 0 0 / 14%);
+  --ui-shadow: 0 8px 24px rgb(0 0 0 / 24%), 0 2px 6px rgb(0 0 0 / 16%);
+  --ui-shadow-raised: 0 16px 36px rgb(0 0 0 / 32%), 0 4px 10px rgb(0 0 0 / 18%);
+  background: radial-gradient(circle at top right, #18152a 0%, #090a0d 44%, #090a0d 100%);
+  color: #e8ebf3;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-metrics > .control-panel-metric {
+  border-color: #292d38;
+  background: #14161c;
+  color: #e8ebf3;
+  box-shadow: var(--ui-shadow);
+}
+
+html[data-color-mode="dark"] .control-panel-page :is(
+  .control-panel-live,
+  .control-panel-signout,
+  .control-panel-action:not(.primary):not(.danger),
+  .control-panel-overview-links > a
+) {
+  border-color: #343944;
+  background: #1b1e26;
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-live {
+  box-shadow: none;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-overview-links > a span {
+  color: #a4aec0;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-overview-links > a b {
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-action.danger {
+  border-color: #633b40;
+  background: #352126;
+  color: #f0b5b5;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-health-bar {
+  background: #292d38;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-metric-icon.violet {
+  background: #242039;
+  color: #c3b9ff;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-metric-icon.green {
+  background: #1a3027;
+  color: #a7e0c3;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-metric-icon.amber {
+  background: #352c1e;
+  color: #e8c48a;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-nav a {
+  color: #c3cad7;
+}
+
+html[data-color-mode="dark"] .control-panel-page .control-panel-nav a:hover,
+html[data-color-mode="dark"] .control-panel-page .control-panel-nav a[aria-current="page"] {
+  border-color: #514779;
+  background: #242039;
+  color: #e8ebf3;
+}

@@ -34,6 +34,7 @@ export function buildContentSecurityPolicy(
   }
   const formActionSources = [
     "'self'",
+    "https://api.payu.in",
     "https://secure.payu.in",
     "https://test.payu.in",
     ...(callback ? [callback.origin] : []),

@@ -11,13 +11,13 @@ describe('checkout form CSP', () => {
     );
 
     expect(policy).toContain(
-      "form-action 'self' https://secure.payu.in https://test.payu.in https://myr-crm.example.com",
+      "form-action 'self' https://api.payu.in https://secure.payu.in https://test.payu.in https://myr-crm.example.com",
     );
   });
 
   it('allows a localhost callback only in development', () => {
     expect(buildContentSecurityPolicy('test-nonce', true, 'http://localhost:4000/api/v1/billing/payu/return'))
-      .toContain("form-action 'self' https://secure.payu.in https://test.payu.in http://localhost:4000");
+      .toContain("form-action 'self' https://api.payu.in https://secure.payu.in https://test.payu.in http://localhost:4000");
     expect(() => buildContentSecurityPolicy('test-nonce', false, 'http://localhost:4000/api/v1/billing/payu/return'))
       .toThrow(/PAYU_CALLBACK_URL must use HTTPS/);
   });
